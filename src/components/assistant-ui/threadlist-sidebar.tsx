@@ -10,8 +10,8 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
-} from "@/components/ui/sidebar";
-import { ThreadList } from "@/components/assistant-ui/thread-list";
+} from "../ui/sidebar";
+import { ThreadList } from "./thread-list";
 
 export function ThreadListSidebar({
   ...props

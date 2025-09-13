@@ -1,0 +1,46 @@
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model pdf_documents {
+  id                BigInt   @id @default(autoincrement())
+  filename          String
+  file_hash         String
+  chunk_index       Int      @default(0)
+  chunk_text        String   @db.LongText
+  full_text_preview String?  @db.Text
+  embedding         String? // Store as JSON string
+  created_at        DateTime @default(now())
+
+  @@unique([file_hash, chunk_index])
+  @@index([filename])
+  @@index([file_hash])
+}
+
+model User {
+  id       Int       @id @default(autoincrement())
+  email    String    @unique
+  password String?
+  provider String?
+  googleId String?   @unique
+  chatLogs ChatLog[] @relation("UserChatLogs") // Reverse relation
+  // Other fields...
+}
+
+model ChatLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  email     String
+  question  String   @db.Text
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], name: "UserChatLogs")
+
+  @@index([createdAt(sort: Desc)])
+  @@index([userId])
+}
