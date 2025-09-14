@@ -31,6 +31,10 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
   const runtime = useChatRuntime({
     transport: new AssistantChatTransport({
       api: "/api/chat",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + localStorage.getItem("token"),
+      },
     }),
   });
 
