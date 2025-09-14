@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { Assistant } from './assistant';
 import AuthForm from '../components/authform';
-
+import Footer from '../components/Footer';
 export default function Home() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -30,8 +30,10 @@ export default function Home() {
   }
 
   return isLoggedIn ? (
-    <Assistant setIsLoggedIn={setIsLoggedIn} />
+    <><Assistant setIsLoggedIn={setIsLoggedIn} />
+    <Footer />
+    </>
   ) : (
-    <AuthForm onLoginSuccess={handleLoginSuccess} />
+    <><AuthForm onLoginSuccess={handleLoginSuccess} /><Footer /></>
   );
 }

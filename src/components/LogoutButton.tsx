@@ -1,6 +1,7 @@
 'use client';
 import { Dispatch, SetStateAction } from 'react';
 import { AssistantRuntime } from '@assistant-ui/react';
+import ThemeToggle from '../components/ThemeToggle';
 
 interface LogoutButtonProps {
   setIsLoggedIn: Dispatch<SetStateAction<boolean>>;
@@ -22,8 +23,12 @@ export default function LogoutButton({
   };
 
   return (
+    <>
+      <ThemeToggle />
+    
     <button onClick={handleLogout} className={className}>
       {buttonText}
     </button>
+    </>
   );
 }
