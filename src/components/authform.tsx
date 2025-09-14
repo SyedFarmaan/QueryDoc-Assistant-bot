@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { auth, googleProvider } from "../lib/firebase"
 import { signInWithPopup } from "firebase/auth";
-
+import ThemeToggle from './ThemeToggle';
 interface AuthFormProps {
   onLoginSuccess: (token: string) => void;
 }
@@ -62,6 +62,10 @@ export default function AuthForm({ onLoginSuccess }: AuthFormProps) {
   };
 
   return (
+    <>
+    <div className='flex justify-end'>
+      <ThemeToggle />
+    </div>
     <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 px-4">
       <div className="w-full max-w-md bg-white p-8 rounded-lg shadow-md">
         <h2 className="text-2xl font-bold mb-6 text-center">
@@ -139,5 +143,6 @@ export default function AuthForm({ onLoginSuccess }: AuthFormProps) {
         )}
       </div>
     </div>
+    </>
   );
 }
