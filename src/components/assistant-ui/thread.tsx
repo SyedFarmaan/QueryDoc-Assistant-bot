@@ -112,26 +112,27 @@ const ThreadWelcomeSuggestions: FC = () => {
     <div className="aui-thread-welcome-suggestions grid w-full gap-2 @md:grid-cols-2">
       {[
         {
-          title: "What's the weather",
-          label: "in San Francisco?",
-          action: "What's the weather in San Francisco?",
+          "title": "Who is R. Balakrishnan?",
+          "label": "the bureaucrat and writer",
+          "action": "Who is R. Balakrishnan?"
         },
         {
-          title: "Explain React hooks",
-          label: "like useState and useEffect",
-          action: "Explain React hooks like useState and useEffect",
+          "title": "What is his research focus ?",
+          "label": "Dravidian origin & Indus Valley, etc.",
+          "action": "What does R. Balakrishnan research?"
         },
         {
-          title: "Write a SQL query",
-          label: "to find top customers",
-          action: "Write a SQL query to find top customers",
+          "title": "What were his roles in public service ?",
+          "label": "IAS, advisor, etc.",
+          "action": "What official positions has R. Balakrishnan held?"
         },
         {
-          title: "Create a meal plan",
-          label: "for healthy weight loss",
-          action: "Create a meal plan for healthy weight loss",
-        },
-      ].map((suggestedAction, index) => (
+          "title": "What books has he written ?",
+          "label": "Tamil & English works",
+          "action": "List some works by R. Balakrishnan."
+        }
+      ]
+      .map((suggestedAction, index) => (
         <m.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}

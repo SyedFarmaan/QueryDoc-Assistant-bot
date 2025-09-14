@@ -49,8 +49,8 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
             <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b px-4">
               <div>
                 <SidebarTrigger />
-                <Separator orientation="vertical" className="mr-2 h-4" />
-                <Breadcrumb>
+                <Separator orientation="horizontal" className="mr-2 h-4" />
+                {/* <Breadcrumb>
                   <BreadcrumbList>
                     <BreadcrumbItem className="hidden md:block">
                       <BreadcrumbLink
@@ -66,7 +66,7 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
                       <BreadcrumbPage>Starter Template</BreadcrumbPage>
                     </BreadcrumbItem>
                   </BreadcrumbList>
-                </Breadcrumb>
+                </Breadcrumb> */}
               </div>
               <div>
                 <LogoutButton setIsLoggedIn={setIsLoggedIn} runtime={runtime} />
