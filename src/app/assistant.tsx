@@ -6,6 +6,8 @@ import {
   AssistantChatTransport,
 } from "@assistant-ui/react-ai-sdk";
 import { Thread } from "../components/assistant-ui/thread";
+import { ThreadList } from "../components/assistant-ui/thread-list";
+
 import {
   SidebarInset,
   SidebarProvider,
@@ -71,6 +73,7 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
               </div>
             </header>
             <div className="flex-1 overflow-hidden">
+              {/* <ThreadList /> */}
               <Thread />
             </div>
           </SidebarInset>

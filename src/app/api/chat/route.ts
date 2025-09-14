@@ -14,9 +14,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
 import { getEmbedding } from "../../../lib/embed";
-import { streamText, convertToCoreMessages } from "ai";
+import { streamText, convertToCoreMessages, UIMessage } from "ai";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import jwt from "jsonwebtoken";
+// import { DataStreamResponse } from "assistant-stream";
 
 interface PdfDocumentResult {
   id: number;
@@ -237,10 +238,14 @@ export async function POST(req: NextRequest) {
       temperature: 0.1,
     });
 
-    return result.toTextStreamResponse({
-      headers: {
-        "Access-Control-Allow-Origin": "*",
-      },
+    // const stream = result.toDataStream(); // Use .toDataStream() instead of .toTextStreamResponse()
+
+    return result.toUIMessageStreamResponse({
+        headers: {
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "POST, OPTIONS",
+            "Access-Control-Allow-Headers": "Content-Type, Authorization",
+        },
     });
 
   } catch (error) {
