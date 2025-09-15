@@ -31,8 +31,10 @@ import { Button } from "../ui/button";
 import { cn } from "@/lib/utils";
 import { LazyMotion, MotionConfig, domAnimation } from "motion/react";
 import * as m from "motion/react-m";
-
-export const Thread: FC = () => {
+interface ThreadProps {
+  onMessageSent?: () => Promise<void>;
+}
+export const Thread: FC<ThreadProps> = ({ onMessageSent }) => {
   return (
     <LazyMotion features={domAnimation}>
       <MotionConfig reducedMotion="user">
@@ -44,7 +46,6 @@ export const Thread: FC = () => {
         >
           <ThreadPrimitive.Viewport className="aui-thread-viewport relative flex flex-1 flex-col overflow-x-auto overflow-y-scroll px-4">
             <ThreadWelcome />
-
             <ThreadPrimitive.Messages
               components={{
                 UserMessage,
@@ -55,7 +56,7 @@ export const Thread: FC = () => {
             <ThreadPrimitive.If empty={false}>
               <div className="aui-thread-viewport-spacer min-h-8 grow" />
             </ThreadPrimitive.If>
-            <Composer />
+            <Composer onMessageSent={onMessageSent} />
           </ThreadPrimitive.Viewport>
         </ThreadPrimitive.Root>
       </MotionConfig>
@@ -166,24 +167,29 @@ const ThreadWelcomeSuggestions: FC = () => {
   );
 };
 
-const Composer: FC = () => {
+const Composer: FC<{ onMessageSent?: () => Promise<void> }> = ({ onMessageSent }) => {
   return (
-    <div className="aui-composer-wrapper sticky bottom-0 mx-auto flex w-full max-w-[var(--thread-max-width)] flex-col gap-4 overflow-visible rounded-t-3xl bg-background pb-4 md:pb-6">
-      <ThreadScrollToBottom />
-      <ThreadPrimitive.Empty>
-        <ThreadWelcomeSuggestions />
-      </ThreadPrimitive.Empty>
-      <ComposerPrimitive.Root className="aui-composer-root relative flex w-full flex-col rounded-3xl border border-border bg-muted px-1 pt-2 shadow-[0_9px_9px_0px_rgba(0,0,0,0.01),0_2px_5px_0px_rgba(0,0,0,0.06)] dark:border-muted-foreground/15">
+    <div className="aui-composer-wrapper mx-auto flex w-full max-w-[var(--thread-max-width)] flex-col gap-4 px-2 pb-4">
+      <ComposerPrimitive.Root className="aui-composer-root flex w-full flex-col rounded-xl border bg-background">
         <ComposerAttachments />
         <ComposerPrimitive.Input
-          placeholder="Send a message..."
-          className="aui-composer-input mb-1 max-h-32 min-h-16 w-full resize-none bg-transparent px-3.5 pt-1.5 pb-3 text-base outline-none placeholder:text-muted-foreground focus:outline-primary"
-          rows={1}
-          autoFocus
-          aria-label="Message input"
+          className="aui-composer-input flex min-h-[60px] w-full resize-none bg-transparent p-4 text-foreground outline-none"
+          placeholder="Type your message..."
         />
-        <ComposerAction />
+        <div className="aui-composer-footer mx-3 mb-3 flex items-center justify-between gap-2">
+          <ComposerAddAttachment />
+          <ComposerPrimitive.Send asChild>
+            <Button
+              size="sm"
+              aria-label="Send message"
+              onClick={() => onMessageSent?.()}
+            >
+              Send
+            </Button>
+          </ComposerPrimitive.Send>
+        </div>
       </ComposerPrimitive.Root>
+      {/* <ErrorPrimitive.Message className="aui-composer-error text-destructive" /> */}
     </div>
   );
 };

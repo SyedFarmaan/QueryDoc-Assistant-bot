@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
     if (!user) throw new Error("User not found");
 
     // Parse the assistant-ui message format
-    const { messages } = await req.json();
+    const { messages,threadId } = await req.json();
     // console.log("Received messages:", messages);
 
     if (!messages || messages.length === 0) {
@@ -103,13 +103,53 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Log the chat
-    await prisma.chatLog.create({
+    // Get or create thread
+    
+    let thread;
+
+    if (threadId) {
+      thread = await prisma.thread.findFirst({
+        where: { id: threadId, userId: decoded.userId },
+      });
+      if (!thread) {
+        return NextResponse.json({ error: "Thread not found" }, { status: 404 });
+      }
+    } else {
+      // Create new thread with title from message
+      const title = messageContent.slice(0, 50) + (messageContent.length > 50 ? "..." : "");
+      thread = await prisma.thread.create({
+        data: { 
+          userId: decoded.userId, 
+          title 
+        },
+      });
+    }
+
+    // if (!thread) {
+    //   return NextResponse.json({ error: "Thread not found" }, { status: 404 });
+    // }
+
+    // Save user message
+    await prisma.message.create({
       data: {
-        userId: decoded.userId,
-        email: user.email,
-        question: messageContent,
+        threadId: thread.id,
+        role: "user",
+        content: messageContent,
       },
+    });
+
+    // Log the chat
+    // await prisma.chatLog.create({
+    //   data: {
+    //     userId: decoded.userId,
+    //     email: user.email,
+    //     question: messageContent,
+    //   },
+    // });
+    // Update thread timestamp
+    await prisma.thread.update({
+      where: { id: thread.id },
+      data: { updatedAt: new Date() },
     });
 
     // Get embeddings and search for relevant documents
@@ -178,7 +218,13 @@ export async function POST(req: NextRequest) {
         system: "You are a research assistant specializing in the works of R. Balakrishnan IAS. I couldn't find any relevant information in the documents to answer the current question.",
       });
 
-      return result.toTextStreamResponse();
+      return result.toUIMessageStreamResponse({
+          headers: {
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "POST, OPTIONS",
+              "Access-Control-Allow-Headers": "Content-Type, Authorization",
+          },
+      });
     }
 
     // Build context from relevant results
@@ -217,22 +263,46 @@ export async function POST(req: NextRequest) {
       },
       ...convertToCoreMessages(messages),
     ];
-
-    // Use streamText with Gemini
+    
+    let fullAssistantContent = "";
     const result = streamText({
       model: google("gemini-1.5-flash"),
-      messages: enhancedMessages,
-      // maxTokens: 2000,
+      messages: enhancedMessages,  // Or fallback system if no context
       temperature: 0.1,
+      onFinish: async ({ text }) => {
+        fullAssistantContent = text;
+        // Save assistant message after stream completes
+        await prisma.message.create({
+          data: {
+            threadId: thread.id,
+            role: "assistant",
+            content: fullAssistantContent,
+          },
+        });
+        // Update thread again
+        await prisma.thread.update({
+          where: { id: thread.id },
+          data: { updatedAt: new Date() },
+        });
+      },
     });
 
     // const stream = result.toDataStream(); // Use .toDataStream() instead of .toTextStreamResponse()
+    // Save assistant response (you'll need to capture the full response)
+    await prisma.message.create({
+      data: {
+        threadId: thread.id,
+        role: "assistant", 
+        content: "AI response here", // You'll need to handle this
+      },
+    });
 
     return result.toUIMessageStreamResponse({
         headers: {
             "Access-Control-Allow-Origin": "*",
             "Access-Control-Allow-Methods": "POST, OPTIONS",
             "Access-Control-Allow-Headers": "Content-Type, Authorization",
+            "X-Thread-ID": thread.id,
         },
     });
 
