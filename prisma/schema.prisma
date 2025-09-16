@@ -33,6 +33,7 @@ model ChatLog {
 model Thread {
   id        String    @id @default(cuid())  // Generates VARCHAR(30)-compatible CUID
   userId    Int
+  email     String    // Required field from TiDB structure
   title     String    @default("New Chat")
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt

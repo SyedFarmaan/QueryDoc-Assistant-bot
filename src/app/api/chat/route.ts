@@ -120,6 +120,7 @@ export async function POST(req: NextRequest) {
       thread = await prisma.thread.create({
         data: { 
           userId: decoded.userId, 
+          email: user.email,
           title 
         },
       });
