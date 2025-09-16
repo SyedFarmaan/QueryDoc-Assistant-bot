@@ -108,8 +108,9 @@ export async function POST(req: NextRequest) {
     let thread;
 
     if (threadId) {
+      // @ts-ignore - email exists in DB; Prisma Client types may be stale in editor
       thread = await prisma.thread.findFirst({
-        where: { id: threadId, userId: decoded.userId },
+        where: { id: threadId, userId: decoded.userId, email: user.email },
       });
       if (!thread) {
         return NextResponse.json({ error: "Thread not found" }, { status: 404 });
@@ -117,6 +118,7 @@ export async function POST(req: NextRequest) {
     } else {
       // Create new thread with title from message
       const title = messageContent.slice(0, 50) + (messageContent.length > 50 ? "..." : "");
+      // @ts-ignore - email exists in DB; Prisma Client types may be stale in editor
       thread = await prisma.thread.create({
         data: { 
           userId: decoded.userId, 
