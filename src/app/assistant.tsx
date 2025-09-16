@@ -21,8 +21,8 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "../components/ui/breadcrumb";
-import { Dispatch, SetStateAction, useState, useEffect } from 'react';
-import jwt from 'jsonwebtoken';
+import { Dispatch, SetStateAction, useState, useEffect } from "react";
+import jwt from "jsonwebtoken";
 
 interface AssistantProps {
   setIsLoggedIn: Dispatch<SetStateAction<boolean>>;
@@ -36,15 +36,15 @@ interface ThreadType {
 
 interface DBMessage {
   id: string;
-  role: 'user' | 'assistant';
+  role: "user" | "assistant";
   content: string;
   createdAt: string;
 }
 
 interface UIMessage {
   id: string;
-  role: 'user' | 'assistant';
-  content: Array<{ type: 'text'; text: string }>;
+  role: "user" | "assistant";
+  content: Array<{ type: "text"; text: string }>;
   createdAt: Date;
 }
 
@@ -52,109 +52,122 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
   const [threads, setThreads] = useState<ThreadType[]>([]);
   const [messages, setMessages] = useState<UIMessage[]>([]);
+  const [isLoadingMessages, setIsLoadingMessages] = useState(false);
+
   const token = localStorage.getItem("token");
   const decoded = token ? (jwt.decode(token) as { userId: number } | null) : null;
 
+  // Fetch threads on component mount
   useEffect(() => {
     if (decoded?.userId) {
       fetchThreads();
     }
   }, [decoded?.userId]);
 
-  // const fetchThreads = async () => {
-  //   const res = await fetch("/api/threads", {
-  //     headers: { Authorization: `Bearer ${token || ''}` },
-  //   });
-  //   const { threads } = await res.json();
-  //   setThreads(threads);
-  //   if (threads.length > 0 && !selectedThreadId) {
-  //     setSelectedThreadId(threads[0].id);
-  //   }
-  // };
   const fetchThreads = async () => {
-  try {
-    const res = await fetch("/api/threads", {
-      headers: { Authorization: `Bearer ${token || ''}` },
-    });
-    
-    if (!res.ok) {
-      // console.error('Failed to fetch threads:', res.status, res.statusText);
-      setThreads([]);
-      return;
-    }
-    
-    const data = await res.json();
-    
-    // Handle different possible response structures
-    const threadsData = data.threads || data || [];
-    
-    // Ensure threadsData is an array
-    const threadsArray = Array.isArray(threadsData) ? threadsData : [];
-    
-    setThreads(threadsArray);
-    
-    if (threadsArray.length > 0 && !selectedThreadId) {
-      setSelectedThreadId(threadsArray[0].id);
-    }
-  } catch (error) {
-    console.error('Error fetching threads:', error);
-    setThreads([]);
-  }
-};
-  const handleThreadSelect = async (threadId: string) => {
-    setSelectedThreadId(threadId);
-    const res = await fetch(`/api/threads/${threadId}/messages`, {
-      headers: { Authorization: `Bearer ${token || ''}` },
-    });
-    const { messages: dbMessages }: { messages: DBMessage[] } = await res.json();
+    try {
+      const res = await fetch("/api/threads", {
+        headers: { Authorization: `Bearer ${token || ""}` },
+      });
 
-    setMessages(dbMessages.map((msg: DBMessage) => ({
-      id: msg.id,
-      role: msg.role,
-      content: [{ type: "text", text: msg.content }],
-      createdAt: new Date(msg.createdAt),
-    })));
+      if (!res.ok) {
+        console.error("Failed to fetch threads:", res.status, res.statusText);
+        setThreads([]);
+        return;
+      }
+
+      const data = await res.json();
+      const threadsData = data.threads || data || [];
+      const threadsArray = Array.isArray(threadsData) ? threadsData : [];
+
+      setThreads(threadsArray);
+
+      // Auto-select first thread if none selected
+      if (threadsArray.length > 0 && !selectedThreadId) {
+        setSelectedThreadId(threadsArray[0].id);
+      }
+    } catch (error) {
+      console.error("Error fetching threads:", error);
+      setThreads([]);
+    }
+  };
+
+  const handleThreadSelect = async (threadId: string) => {
+    if (threadId === selectedThreadId) return; // Prevent reloading same thread
+
+    setIsLoadingMessages(true);
+    setSelectedThreadId(threadId);
+    setMessages([]); // Clear previous messages
+
+    try {
+      const res = await fetch(`/api/threads/${threadId}/messages`, {
+        headers: { Authorization: `Bearer ${token || ""}` },
+      });
+
+      if (!res.ok) {
+        console.error("Failed to fetch messages:", res.status);
+        setMessages([]);
+        return;
+      }
+
+      const { messages: dbMessages }: { messages: DBMessage[] } = await res.json();
+
+      // Explicitly type uiMessages to match UIMessage
+      const uiMessages: UIMessage[] = dbMessages.map((msg: DBMessage) => ({
+        id: msg.id,
+        role: msg.role,
+        content: [{ type: "text" as const, text: msg.content }],
+        createdAt: new Date(msg.createdAt),
+      }));
+
+      setMessages(uiMessages);
+    } catch (error) {
+      console.error("Error fetching messages:", error);
+      setMessages([]);
+    } finally {
+      setIsLoadingMessages(false);
+    }
+  };
+
+  const handleNewThread = async () => {
+    setSelectedThreadId(null);
+    setMessages([]);
+    await fetchThreads(); // Refresh threads
   };
 
   const handleMessageSent = async () => {
     await fetchThreads(); // Refresh threads after new message
+    if (selectedThreadId) {
+      await handleThreadSelect(selectedThreadId); // Reload messages for current thread
+    }
   };
 
+  // Initialize runtime with transport
   const runtime = useChatRuntime({
     transport: new AssistantChatTransport({
       api: "/api/chat",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${token || ''}`,
+        "Authorization": `Bearer ${token || ""}`,
       },
       body: {
         threadId: selectedThreadId,
-        messages,
       },
     }),
   });
 
-  useEffect(() => {
-    if (selectedThreadId) {
-      handleThreadSelect(selectedThreadId);
-    } else {
-      setMessages([]);
-    }
-  }, [selectedThreadId]);
+  // Note: Removed initialMessages and runtime.append logic
+  // The runtime will fetch messages via the transport when needed
 
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <SidebarProvider>
         <div className="flex h-dvh w-full pr-0.5">
-          <ThreadListSidebar 
-            threads={threads} 
+          <ThreadListSidebar
+            threads={threads}
             onThreadSelect={handleThreadSelect}
             selectedThreadId={selectedThreadId}
-            onNewThread={() => {
-              setSelectedThreadId(null);
-              setMessages([]);
-              fetchThreads();
-            }}
+            onNewThread={handleNewThread}
           />
           <SidebarInset>
             <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b px-4">
@@ -184,7 +197,13 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
               </div>
             </header>
             <div className="flex-1 overflow-hidden">
-              <Thread onMessageSent={handleMessageSent} />
+              {isLoadingMessages ? (
+                <div className="flex h-full items-center justify-center">
+                  <div className="text-muted-foreground">Loading messages...</div>
+                </div>
+              ) : (
+                <Thread onMessageSent={handleMessageSent} />
+              )}
             </div>
           </SidebarInset>
         </div>
