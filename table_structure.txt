@@ -1,0 +1,45 @@
+Thread 
+
+CREATE TABLE `Thread` (
+`id` varchar(30) NOT NULL,
+`userId` int(11) NOT NULL,
+`email` varchar(255) NOT NULL,
+`title` varchar(255) NOT NULL DEFAULT 'New Chat',
+`createdAt` timestamp DEFAULT CURRENT_TIMESTAMP,
+`updatedAt` timestamp DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+KEY `idx_thread_user_updated` (`userId`,`updatedAt`),
+PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
+CONSTRAINT `fk_1` FOREIGN KEY (`userId`) REFERENCES `minillmdb`.`User` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+Message
+CREATE TABLE `Message` (
+`id` varchar(30) NOT NULL,
+`threadId` varchar(30) NOT NULL,
+`role` varchar(50) NOT NULL,
+`content` longtext NOT NULL,
+`createdAt` timestamp DEFAULT CURRENT_TIMESTAMP,
+KEY `idx_message_thread_created` (`threadId`,`createdAt`),
+PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
+CONSTRAINT `fk_1` FOREIGN KEY (`threadId`) REFERENCES `minillmdb`.`Thread` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+User
+CREATE TABLE `User` (  `id` int(11) NOT NULL AUTO_INCREMENT,  `email` varchar(191) NOT NULL,  `password` varchar(191) DEFAULT NULL,  `googleId` varchar(191) DEFAULT NULL,  `provider` varchar(191) DEFAULT NULL,  PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,  UNIQUE KEY `User_email_key` (`email`),  UNIQUE KEY `User_googleId_key` (`googleId`) ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin AUTO_INCREMENT=330001
+
+ChatLog
+CREATE TABLE `ChatLog` (
+`id` int(11) NOT NULL AUTO_INCREMENT,
+`userId` int(11) NOT NULL,
+`email` varchar(191) NOT NULL,
+`question` text NOT NULL,
+`createdAt` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
+KEY `ChatLog_userId_idx` (`userId`),
+KEY `ChatLog_createdAt_idx` (`createdAt`),
+CONSTRAINT `ChatLog_userId_fkey` FOREIGN KEY (`userId`) REFERENCES `minillmdb`.`User` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin AUTO_INCREMENT=330001
+
+pdf_documents
+
+CREATE TABLE `pdf_documents` (  `id` bigint(20) NOT NULL AUTO_INCREMENT,  `filename` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,  `file_hash` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,  `chunk_index` int(11) NOT NULL DEFAULT '0',  `chunk_text` longtext COLLATE utf8mb4_unicode_ci NOT NULL,  `full_text_preview` text COLLATE utf8mb4_unicode_ci DEFAULT NULL,  `embedding` vector(384) DEFAULT NULL,  `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),  PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,  UNIQUE KEY `pdf_documents_file_hash_chunk_index_key` (`file_hash`,`chunk_index`),  KEY `pdf_documents_filename_idx` (`filename`),  KEY `pdf_documents_file_hash_idx` (`file_hash`) ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci AUTO_INCREMENT=30001

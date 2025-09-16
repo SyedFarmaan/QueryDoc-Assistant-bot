@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
 import { getEmbedding } from "../../../lib/embed";
-import { streamText, convertToCoreMessages, UIMessage } from "ai";
+import { streamText, convertToCoreMessages } from "ai";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import jwt from "jsonwebtoken";
 // import { DataStreamResponse } from "assistant-stream";
@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
     if (!user) throw new Error("User not found");
 
     // Parse the assistant-ui message format
-    const { messages,threadId } = await req.json();
+    const { messages, threadId }: { messages: Array<{ role: string; parts: Array<{ type: string; text: string }> }>; threadId?: string } = await req.json();
     // console.log("Received messages:", messages);
 
     if (!messages || messages.length === 0) {
@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Get the latest user message
-    const userMessages = messages.filter((msg: any) => msg.role === "user");
+    const userMessages = messages.filter((msg) => msg.role === "user");
     const latestMessage = userMessages[userMessages.length - 1];
     
     if (!latestMessage?.parts || latestMessage.parts.length === 0) {
@@ -92,8 +92,8 @@ export async function POST(req: NextRequest) {
 
     // Extract text content from the message parts
     const messageContent = latestMessage.parts
-      .filter((part: any) => part.type === "text")
-      .map((part: any) => part.text)
+      .filter((part: { type: string }) => part.type === "text")
+      .map((part: { text: string }) => part.text)
       .join(" ");
 
     if (!messageContent.trim()) {
@@ -108,24 +108,22 @@ export async function POST(req: NextRequest) {
     let thread;
 
     if (threadId) {
-      // @ts-ignore - email exists in DB; Prisma Client types may be stale in editor
       thread = await prisma.thread.findFirst({
         where: { id: threadId, userId: decoded.userId, email: user.email },
-      });
+      } as any);
       if (!thread) {
         return NextResponse.json({ error: "Thread not found" }, { status: 404 });
       }
     } else {
       // Create new thread with title from message
       const title = messageContent.slice(0, 50) + (messageContent.length > 50 ? "..." : "");
-      // @ts-ignore - email exists in DB; Prisma Client types may be stale in editor
       thread = await prisma.thread.create({
         data: { 
           userId: decoded.userId, 
           email: user.email,
           title 
         },
-      });
+      } as any);
     }
 
     // if (!thread) {
@@ -217,7 +215,7 @@ export async function POST(req: NextRequest) {
       // Use streamText with a simple response when no relevant documents found
       const result = streamText({
         model: google("gemini-1.5-flash"),
-        messages: convertToCoreMessages(messages),
+        messages: convertToCoreMessages(messages as any),
         system: "You are a research assistant specializing in the works of R. Balakrishnan IAS. I couldn't find any relevant information in the documents to answer the current question.",
       });
 
@@ -264,7 +262,7 @@ export async function POST(req: NextRequest) {
         role: "system" as const,
         content: systemPrompt,
       },
-      ...convertToCoreMessages(messages),
+      ...convertToCoreMessages(messages as any),
     ];
     
     let fullAssistantContent = "";

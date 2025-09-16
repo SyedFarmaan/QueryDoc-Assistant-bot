@@ -267,7 +267,7 @@ const Composer: FC<ComposerProps> = ({ onMessageSent, onInputChange, onSubmitted
           autoFocus
           aria-label="Message input"
           //onChange={(e: any) => onInputChange?.(!!e?.target?.value)}
-          onKeyDown={(e: any) => {
+          onKeyDown={(e: React.KeyboardEvent<HTMLTextAreaElement>) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               onSubmitted?.();
               // Also trigger sidebar refresh immediately after send
