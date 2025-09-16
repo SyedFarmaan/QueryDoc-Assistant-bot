@@ -18,6 +18,7 @@ import {
   Square,
 } from "lucide-react";
 import type { FC } from "react";
+import { useState, useMemo, useCallback } from "react";
 
 import {
   ComposerAddAttachment,
@@ -52,11 +53,28 @@ interface ThreadProps {
 
 interface ComposerProps {
   onMessageSent?: () => Promise<void>;
+  onInputChange?: (hasInput: boolean) => void;
+  onSubmitted?: () => void;
+  showWelcomeSuggestions?: boolean;
 }
 interface ComposerActionProps {
   onMessageSent?: () => Promise<void>;
+  onSubmitted?: () => void;
 }
 export const Thread: FC<ThreadProps> = ({ onMessageSent, prefetchedMessages }) => {
+  const [hasInput, setHasInput] = useState(false);
+  const [hasSubmitted, setHasSubmitted] = useState(false);
+  const hasPrefetched = useMemo(() => (prefetchedMessages?.length || 0) > 0, [prefetchedMessages]);
+  const showWelcome = useMemo(() => !hasPrefetched && !hasInput && !hasSubmitted, [hasPrefetched, hasInput, hasSubmitted]);
+
+  const handleComposerInputChange = useCallback((has: boolean) => {
+    setHasInput(has);
+  }, []);
+
+  const handleSubmitted = useCallback(() => {
+    setHasSubmitted(true);
+  }, []);
+
   return (
     <LazyMotion features={domAnimation}>
       <MotionConfig reducedMotion="user">
@@ -67,7 +85,7 @@ export const Thread: FC<ThreadProps> = ({ onMessageSent, prefetchedMessages }) =
           }}
         >
           <ThreadPrimitive.Viewport className="aui-thread-viewport relative flex flex-1 flex-col overflow-x-auto overflow-y-scroll px-4">
-            <ThreadWelcome />
+            {showWelcome && <ThreadWelcome />}
             {/* Render prefetched messages (from server) prior to live runtime messages */}
             {Array.isArray(prefetchedMessages) && prefetchedMessages.length > 0 && (
               <div className="aui-prefetched-messages mx-auto w-full max-w-[var(--thread-max-width)]">
@@ -114,7 +132,12 @@ export const Thread: FC<ThreadProps> = ({ onMessageSent, prefetchedMessages }) =
             <ThreadPrimitive.If empty={false}>
               <div className="aui-thread-viewport-spacer min-h-8 grow" />
             </ThreadPrimitive.If>
-            <Composer onMessageSent={onMessageSent} />
+            <Composer 
+              onMessageSent={onMessageSent} 
+              onInputChange={handleComposerInputChange}
+              onSubmitted={handleSubmitted}
+              showWelcomeSuggestions={showWelcome}
+            />
           </ThreadPrimitive.Viewport>
         </ThreadPrimitive.Root>
       </MotionConfig>
@@ -225,13 +248,16 @@ const ThreadWelcomeSuggestions: FC = () => {
   );
 };
 
-const Composer: FC<ComposerProps> = ({ onMessageSent }) => {
+const Composer: FC<ComposerProps> = ({ onMessageSent, onInputChange, onSubmitted, showWelcomeSuggestions }) => {
   return (
     <div className="aui-composer-wrapper sticky bottom-0 mx-auto flex w-full max-w-[var(--thread-max-width)] flex-col gap-4 overflow-visible rounded-t-3xl bg-background pb-4 md:pb-6">
       <ThreadScrollToBottom />
-      <ThreadPrimitive.Empty>
-        <ThreadWelcomeSuggestions />
-      </ThreadPrimitive.Empty>
+      {/* Hide suggestions when runtime has messages or when parent flags not to show */}
+      {showWelcomeSuggestions && (
+        <ThreadPrimitive.Empty>
+          <ThreadWelcomeSuggestions />
+        </ThreadPrimitive.Empty>
+      )}
       <ComposerPrimitive.Root className="aui-composer-root relative flex w-full flex-col rounded-3xl border border-border bg-muted px-1 pt-2 shadow-[0_9px_9px_0px_rgba(0,0,0,0.01),0_2px_5px_0px_rgba(0,0,0,0.06)] dark:border-muted-foreground/15">
         <ComposerAttachments />
         <ComposerPrimitive.Input
@@ -240,15 +266,26 @@ const Composer: FC<ComposerProps> = ({ onMessageSent }) => {
           rows={1}
           autoFocus
           aria-label="Message input"
+          //onChange={(e: any) => onInputChange?.(!!e?.target?.value)}
+          onKeyDown={(e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              onSubmitted?.();
+              // Also trigger sidebar refresh immediately after send
+              setTimeout(() => {
+                onMessageSent?.();
+              }, 150);
+            }
+          }}
         />
-        <ComposerAction onMessageSent={onMessageSent} />
+        <ComposerAction onMessageSent={onMessageSent} onSubmitted={onSubmitted} />
       </ComposerPrimitive.Root>
     </div>
   );
 };
 
-const ComposerAction: FC<ComposerActionProps> = ({ onMessageSent }) => {
+const ComposerAction: FC<ComposerActionProps> = ({ onMessageSent, onSubmitted }) => {
   const handleSend = async () => {
+    onSubmitted?.();
     if (onMessageSent) {
       await onMessageSent();
     }

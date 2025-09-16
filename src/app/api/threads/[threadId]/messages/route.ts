@@ -15,10 +15,18 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ thre
     const token = authHeader.split(" ")[1];
     const decoded = jwt.verify(token, SECRET) as { userId: number };
 
+    // Fetch user's email to enforce strict per-user scoping
+    const user = await prisma.user.findUnique({
+      where: { id: decoded.userId },
+      select: { email: true },
+    });
+    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+    // @ts-ignore - email exists in DB; Prisma Client types may be stale in editor
     const messages = await prisma.message.findMany({
       where: { 
         threadId,
-        thread: { userId: decoded.userId }
+        thread: { userId: decoded.userId, email: user.email }
       },
       select: {
         id: true,

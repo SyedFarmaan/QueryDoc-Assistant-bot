@@ -78,17 +78,10 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
     }
   }, [decoded?.userId]);
 
-  // When threads load and nothing is selected yet, auto-select first and load messages
-  useEffect(() => {
-    if (!selectedThreadId && threads.length > 0) {
-      const firstId = threads[0].id;
-      setSelectedThreadId(firstId);
-      // Fire and forget; internal state shows loading spinner
-      handleThreadSelect(firstId);
-    }
-  }, [threads, selectedThreadId]);
+  // Don't auto-load first thread on initial page load - show welcome screen instead
+  // Users can click on threads in sidebar to load them
 
-  const fetchThreads = async () => {
+  const fetchThreads = async (): Promise<ThreadType[]> => {
     try {
       const res = await fetch("/api/threads", {
         headers: { Authorization: `Bearer ${token || ""}` },
@@ -97,7 +90,7 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
       if (!res.ok) {
         console.error("Failed to fetch threads:", res.status, res.statusText);
         setThreads([]);
-        return;
+        return [];
       }
 
       const data = await res.json();
@@ -105,9 +98,11 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
       const threadsArray = Array.isArray(threadsData) ? threadsData : [];
 
       setThreads(threadsArray);
+      return threadsArray;
     } catch (error) {
       console.error("Error fetching threads:", error);
       setThreads([]);
+      return [];
     }
   };
 
@@ -165,9 +160,16 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
   };
 
   const handleMessageSent = async () => {
-    await fetchThreads(); // Refresh threads after new message
+    const latestThreads = await fetchThreads(); // Refresh threads after new message
     if (selectedThreadId) {
       await handleThreadSelect(selectedThreadId); // Reload messages for current thread
+      return;
+    }
+    // If starting a new thread (no selection yet), select the newest thread
+    if (latestThreads.length > 0) {
+      const newestId = latestThreads[0].id;
+      setSelectedThreadId(newestId);
+      await handleThreadSelect(newestId);
     }
   };
 
