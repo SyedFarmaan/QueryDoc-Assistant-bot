@@ -289,13 +289,13 @@ export async function POST(req: NextRequest) {
 
     // const stream = result.toDataStream(); // Use .toDataStream() instead of .toTextStreamResponse()
     // Save assistant response (you'll need to capture the full response)
-    await prisma.message.create({
-      data: {
-        threadId: thread.id,
-        role: "assistant", 
-        content: "AI response here", // You'll need to handle this
-      },
-    });
+    // await prisma.message.create({
+    //   data: {
+    //     threadId: thread.id,
+    //     role: "assistant", 
+    //     content: "AI response here", // You'll need to handle this
+    //   },
+    // });
 
     return result.toUIMessageStreamResponse({
         headers: {
