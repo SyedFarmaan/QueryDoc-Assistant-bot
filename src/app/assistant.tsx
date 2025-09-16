@@ -1,13 +1,11 @@
 "use client";
-import LogoutButton  from "../components/LogoutButton"
+import LogoutButton from "../components/LogoutButton";
 import { AssistantRuntimeProvider } from "@assistant-ui/react";
 import {
   useChatRuntime,
   AssistantChatTransport,
 } from "@assistant-ui/react-ai-sdk";
 import { Thread } from "../components/assistant-ui/thread";
-import { ThreadList } from "../components/assistant-ui/thread-list";
-
 import {
   SidebarInset,
   SidebarProvider,
@@ -23,34 +21,175 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "../components/ui/breadcrumb";
-import { Dispatch, SetStateAction } from 'react';
+import { Dispatch, SetStateAction, useState, useEffect } from "react";
+import jwt from "jsonwebtoken";
 
 interface AssistantProps {
   setIsLoggedIn: Dispatch<SetStateAction<boolean>>;
 }
 
+interface ThreadType {
+  id: string;
+  title: string;
+  updatedAt: string;
+}
+
+interface DBMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  createdAt: string;
+}
+
+interface UIMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: Array<{ type: "text"; text: string }>;
+  createdAt: Date;
+}
+
 export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
+  const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
+  const [threads, setThreads] = useState<ThreadType[]>([]);
+  const [messages, setMessages] = useState<UIMessage[]>([]);
+  const [isLoadingMessages, setIsLoadingMessages] = useState(false);
+
+  const token = localStorage.getItem("token");
+  const decoded = token ? (jwt.decode(token) as { userId: number } | null) : null;
+
+  // Initialize runtime with transport (depends on selectedThreadId and token)
   const runtime = useChatRuntime({
     transport: new AssistantChatTransport({
       api: "/api/chat",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": "Bearer " + localStorage.getItem("token"),
+        "Authorization": `Bearer ${token || ""}`,
+      },
+      body: {
+        threadId: selectedThreadId,
       },
     }),
   });
 
+  // Fetch threads on component mount
+  useEffect(() => {
+    if (decoded?.userId) {
+      fetchThreads();
+    }
+  }, [decoded?.userId]);
+
+  // When threads load and nothing is selected yet, auto-select first and load messages
+  useEffect(() => {
+    if (!selectedThreadId && threads.length > 0) {
+      const firstId = threads[0].id;
+      setSelectedThreadId(firstId);
+      // Fire and forget; internal state shows loading spinner
+      handleThreadSelect(firstId);
+    }
+  }, [threads, selectedThreadId]);
+
+  const fetchThreads = async () => {
+    try {
+      const res = await fetch("/api/threads", {
+        headers: { Authorization: `Bearer ${token || ""}` },
+      });
+
+      if (!res.ok) {
+        console.error("Failed to fetch threads:", res.status, res.statusText);
+        setThreads([]);
+        return;
+      }
+
+      const data = await res.json();
+      const threadsData = data.threads || data || [];
+      const threadsArray = Array.isArray(threadsData) ? threadsData : [];
+
+      setThreads(threadsArray);
+    } catch (error) {
+      console.error("Error fetching threads:", error);
+      setThreads([]);
+    }
+  };
+
+  const handleThreadSelect = async (threadId: string) => {
+    if (threadId === selectedThreadId) return; // Prevent reloading same thread
+
+    setIsLoadingMessages(true);
+    setSelectedThreadId(threadId);
+    setMessages([]); // Clear previous messages
+
+    try {
+      const res = await fetch(`/api/threads/${threadId}/messages`, {
+        headers: { Authorization: `Bearer ${token || ""}` },
+      });
+
+      if (!res.ok) {
+        console.error("Failed to fetch messages:", res.status);
+        setMessages([]);
+        return;
+      }
+
+      const { messages: dbMessages }: { messages: DBMessage[] } = await res.json();
+
+      // Explicitly type uiMessages to match UIMessage
+      const uiMessages: UIMessage[] = dbMessages.map((msg: DBMessage) => ({
+        id: msg.id,
+        role: msg.role,
+        content: [{ type: "text" as const, text: msg.content }],
+        createdAt: new Date(msg.createdAt),
+      }));
+
+      setMessages(uiMessages);
+
+      // Reset the UI runtime to a fresh thread view
+      try {
+        await runtime.switchToNewThread();
+      } catch (e) {
+        console.error("Failed to reset runtime thread:", e);
+      }
+    } catch (error) {
+      console.error("Error fetching messages:", error);
+      setMessages([]);
+    } finally {
+      setIsLoadingMessages(false);
+    }
+  };
+
+  const handleNewThread = async () => {
+    setSelectedThreadId(null);
+    setMessages([]);
+    try {
+      await runtime.switchToNewThread();
+    } catch {}
+    await fetchThreads(); // Refresh threads
+  };
+
+  const handleMessageSent = async () => {
+    await fetchThreads(); // Refresh threads after new message
+    if (selectedThreadId) {
+      await handleThreadSelect(selectedThreadId); // Reload messages for current thread
+    }
+  };
+
+  // Note: Removed initialMessages and runtime.append logic
+  // The runtime will fetch messages via the transport when needed
+
   return (
-    <AssistantRuntimeProvider runtime={runtime}>
+    <AssistantRuntimeProvider runtime={runtime} key={selectedThreadId || "new"}>
       <SidebarProvider>
         <div className="flex h-dvh w-full pr-0.5">
-          <ThreadListSidebar />
+          <ThreadListSidebar
+            threads={threads}
+            onThreadSelect={handleThreadSelect}
+            selectedThreadId={selectedThreadId}
+            onNewThread={handleNewThread}
+          />
           <SidebarInset>
             <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b px-4">
               <div>
                 <SidebarTrigger />
                 <Separator orientation="horizontal" className="mr-2 h-4" />
-                {/* <Breadcrumb>
+                <Breadcrumb>
                   <BreadcrumbList>
                     <BreadcrumbItem className="hidden md:block">
                       <BreadcrumbLink
@@ -66,15 +205,20 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
                       <BreadcrumbPage>Starter Template</BreadcrumbPage>
                     </BreadcrumbItem>
                   </BreadcrumbList>
-                </Breadcrumb> */}
+                </Breadcrumb>
               </div>
               <div>
                 <LogoutButton setIsLoggedIn={setIsLoggedIn} runtime={runtime} />
               </div>
             </header>
             <div className="flex-1 overflow-hidden">
-              {/* <ThreadList /> */}
-              <Thread />
+              {isLoadingMessages ? (
+                <div className="flex h-full items-center justify-center">
+                  <div className="text-muted-foreground">Loading messages...</div>
+                </div>
+              ) : (
+                <Thread onMessageSent={handleMessageSent} prefetchedMessages={messages} />
+              )}
             </div>
           </SidebarInset>
         </div>

@@ -25,14 +25,38 @@ import {
   UserMessageAttachments,
 } from "./attachment";
 import { MarkdownText } from "./markdown-text";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { ToolFallback } from "./tool-fallback";
 import { TooltipIconButton } from "./tooltip-icon-button";
 import { Button } from "../ui/button";
 import { cn } from "@/lib/utils";
 import { LazyMotion, MotionConfig, domAnimation } from "motion/react";
 import * as m from "motion/react-m";
+interface PrefetchedMessagePart {
+  type: "text";
+  text: string;
+}
 
-export const Thread: FC = () => {
+interface PrefetchedMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: PrefetchedMessagePart[];
+  createdAt: Date;
+}
+
+interface ThreadProps {
+  onMessageSent?: () => Promise<void>;
+  prefetchedMessages?: PrefetchedMessage[];
+}
+
+interface ComposerProps {
+  onMessageSent?: () => Promise<void>;
+}
+interface ComposerActionProps {
+  onMessageSent?: () => Promise<void>;
+}
+export const Thread: FC<ThreadProps> = ({ onMessageSent, prefetchedMessages }) => {
   return (
     <LazyMotion features={domAnimation}>
       <MotionConfig reducedMotion="user">
@@ -44,7 +68,42 @@ export const Thread: FC = () => {
         >
           <ThreadPrimitive.Viewport className="aui-thread-viewport relative flex flex-1 flex-col overflow-x-auto overflow-y-scroll px-4">
             <ThreadWelcome />
-
+            {/* Render prefetched messages (from server) prior to live runtime messages */}
+            {Array.isArray(prefetchedMessages) && prefetchedMessages.length > 0 && (
+              <div className="aui-prefetched-messages mx-auto w-full max-w-[var(--thread-max-width)]">
+                {prefetchedMessages.map((m) => (
+                  m.role === "user" ? (
+                    <div
+                      key={m.id}
+                      className="aui-user-message-root mx-auto grid w-full max-w-[var(--thread-max-width)] animate-in auto-rows-auto grid-cols-[minmax(72px,1fr)_auto] gap-y-2 px-2 py-4 duration-200 fade-in slide-in-from-bottom-1 first:mt-3 last:mb-5 [&:where(>*)]:col-start-2"
+                      data-role="user"
+                    >
+                      <div className="aui-user-message-content-wrapper relative col-start-2 min-w-0">
+                        <div className="aui-user-message-content rounded-3xl bg-muted px-5 py-2.5 break-words text-foreground">
+                          {m.content.map((p, idx) => (
+                            <div key={idx}>{p.text}</div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      key={m.id}
+                      className="aui-assistant-message-root relative mx-auto w-full max-w-[var(--thread-max-width)] animate-in py-4 duration-200 fade-in slide-in-from-bottom-1 last:mb-24"
+                      data-role="assistant"
+                    >
+                      <div className="aui-assistant-message-content mx-2 leading-7 break-words text-foreground">
+                        {m.content.map((p, idx) => (
+                          <ReactMarkdown key={idx} remarkPlugins={[remarkGfm]}>
+                            {p.text}
+                          </ReactMarkdown>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                ))}
+              </div>
+            )}
             <ThreadPrimitive.Messages
               components={{
                 UserMessage,
@@ -55,7 +114,7 @@ export const Thread: FC = () => {
             <ThreadPrimitive.If empty={false}>
               <div className="aui-thread-viewport-spacer min-h-8 grow" />
             </ThreadPrimitive.If>
-            <Composer />
+            <Composer onMessageSent={onMessageSent} />
           </ThreadPrimitive.Viewport>
         </ThreadPrimitive.Root>
       </MotionConfig>
@@ -166,7 +225,7 @@ const ThreadWelcomeSuggestions: FC = () => {
   );
 };
 
-const Composer: FC = () => {
+const Composer: FC<ComposerProps> = ({ onMessageSent }) => {
   return (
     <div className="aui-composer-wrapper sticky bottom-0 mx-auto flex w-full max-w-[var(--thread-max-width)] flex-col gap-4 overflow-visible rounded-t-3xl bg-background pb-4 md:pb-6">
       <ThreadScrollToBottom />
@@ -182,13 +241,19 @@ const Composer: FC = () => {
           autoFocus
           aria-label="Message input"
         />
-        <ComposerAction />
+        <ComposerAction onMessageSent={onMessageSent} />
       </ComposerPrimitive.Root>
     </div>
   );
 };
 
-const ComposerAction: FC = () => {
+const ComposerAction: FC<ComposerActionProps> = ({ onMessageSent }) => {
+  const handleSend = async () => {
+    if (onMessageSent) {
+      await onMessageSent();
+    }
+  };
+
   return (
     <div className="aui-composer-action-wrapper relative mx-1 mt-2 mb-2 flex items-center justify-between">
       <ComposerAddAttachment />
@@ -203,6 +268,7 @@ const ComposerAction: FC = () => {
             size="icon"
             className="aui-composer-send size-[34px] rounded-full p-1"
             aria-label="Send message"
+            onClick={handleSend}
           >
             <ArrowUpIcon className="aui-composer-send-icon size-5" />
           </TooltipIconButton>

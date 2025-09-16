@@ -14,8 +14,17 @@ import {
 import { ThreadList } from "./thread-list";
 
 export function ThreadListSidebar({
+  threads = [],  // Prop for fetched threads
+  onThreadSelect,
+  selectedThreadId,
+  onNewThread,
   ...props
-}: React.ComponentProps<typeof Sidebar>) {
+}: React.ComponentProps<typeof Sidebar> & {
+  threads: Array<{ id: string; title: string; updatedAt: string }>;
+  onThreadSelect?: (id: string) => void;
+  selectedThreadId?: string | null;
+  onNewThread?: () => void;
+}) {
   return (
     <Sidebar {...props}>
       <SidebarHeader className="aui-sidebar-header mb-2 border-b">
@@ -43,7 +52,13 @@ export function ThreadListSidebar({
         </div>
       </SidebarHeader>
       <SidebarContent className="aui-sidebar-content px-2">
-        <ThreadList />
+        {/* <ThreadList /> */}
+        <ThreadList 
+          threads={threads}
+          onThreadSelect={onThreadSelect}
+          selectedThreadId={selectedThreadId}
+          onNewThread={onNewThread}
+        />
       </SidebarContent>
       <SidebarRail />
       <SidebarFooter className="aui-sidebar-footer border-t">
