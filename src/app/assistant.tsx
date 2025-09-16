@@ -57,12 +57,36 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
   const token = localStorage.getItem("token");
   const decoded = token ? (jwt.decode(token) as { userId: number } | null) : null;
 
+  // Initialize runtime with transport (depends on selectedThreadId and token)
+  const runtime = useChatRuntime({
+    transport: new AssistantChatTransport({
+      api: "/api/chat",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token || ""}`,
+      },
+      body: {
+        threadId: selectedThreadId,
+      },
+    }),
+  });
+
   // Fetch threads on component mount
   useEffect(() => {
     if (decoded?.userId) {
       fetchThreads();
     }
   }, [decoded?.userId]);
+
+  // When threads load and nothing is selected yet, auto-select first and load messages
+  useEffect(() => {
+    if (!selectedThreadId && threads.length > 0) {
+      const firstId = threads[0].id;
+      setSelectedThreadId(firstId);
+      // Fire and forget; internal state shows loading spinner
+      handleThreadSelect(firstId);
+    }
+  }, [threads, selectedThreadId]);
 
   const fetchThreads = async () => {
     try {
@@ -81,11 +105,6 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
       const threadsArray = Array.isArray(threadsData) ? threadsData : [];
 
       setThreads(threadsArray);
-
-      // Auto-select first thread if none selected
-      if (threadsArray.length > 0 && !selectedThreadId) {
-        setSelectedThreadId(threadsArray[0].id);
-      }
     } catch (error) {
       console.error("Error fetching threads:", error);
       setThreads([]);
@@ -121,6 +140,13 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
       }));
 
       setMessages(uiMessages);
+
+      // Reset the UI runtime to a fresh thread view
+      try {
+        await runtime.switchToNewThread();
+      } catch (e) {
+        console.error("Failed to reset runtime thread:", e);
+      }
     } catch (error) {
       console.error("Error fetching messages:", error);
       setMessages([]);
@@ -132,6 +158,9 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
   const handleNewThread = async () => {
     setSelectedThreadId(null);
     setMessages([]);
+    try {
+      await runtime.switchToNewThread();
+    } catch {}
     await fetchThreads(); // Refresh threads
   };
 
@@ -142,25 +171,11 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
     }
   };
 
-  // Initialize runtime with transport
-  const runtime = useChatRuntime({
-    transport: new AssistantChatTransport({
-      api: "/api/chat",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token || ""}`,
-      },
-      body: {
-        threadId: selectedThreadId,
-      },
-    }),
-  });
-
   // Note: Removed initialMessages and runtime.append logic
   // The runtime will fetch messages via the transport when needed
 
   return (
-    <AssistantRuntimeProvider runtime={runtime}>
+    <AssistantRuntimeProvider runtime={runtime} key={selectedThreadId || "new"}>
       <SidebarProvider>
         <div className="flex h-dvh w-full pr-0.5">
           <ThreadListSidebar
@@ -202,7 +217,7 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
                   <div className="text-muted-foreground">Loading messages...</div>
                 </div>
               ) : (
-                <Thread onMessageSent={handleMessageSent} />
+                <Thread onMessageSent={handleMessageSent} prefetchedMessages={messages} />
               )}
             </div>
           </SidebarInset>
