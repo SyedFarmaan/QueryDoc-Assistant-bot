@@ -1,20 +1,24 @@
-datasource db {
-  provider = "mysql"
-  url      = env("DATABASE_URL")  // Point to your TiDB instance, e.g., mysql://user:pass@tidb-host:4000/db
-}
-
 generator client {
   provider = "prisma-client-js"
 }
 
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
 model User {
-  id       Int       @id @default(autoincrement())
-  email    String    @unique
-  password String?
-  provider String?
-  googleId String?   @unique
-  chatLogs ChatLog[] @relation("UserChatLogs")
-  threads  Thread[]
+  id          Int       @id @default(autoincrement())
+  email       String    @unique
+  firstName   String?   @db.VarChar(100)
+  lastName    String?   @db.VarChar(100)
+  phoneNumber String?   @db.VarChar(20)
+  occupation  String?   @db.VarChar(100)
+  address     String?   @db.VarChar(255)
+  password    String?
+  googleId    String?   @unique
+  provider    String?
+  chatLogs    ChatLog[] @relation("UserChatLogs")
 }
 
 model ChatLog {
@@ -23,46 +27,39 @@ model ChatLog {
   email     String
   question  String   @db.Text
   createdAt DateTime @default(now())
+  user      User     @relation("UserChatLogs", fields: [userId], references: [id])
 
-  user User @relation(fields: [userId], references: [id], name: "UserChatLogs")
-
-  @@index([createdAt(sort: Desc)])
   @@index([userId])
 }
 
 model Thread {
-  id        String    @id @default(cuid())  // Generates VARCHAR(30)-compatible CUID
+  id        String    @id @default(cuid()) @db.VarChar(30)
   userId    Int
-  email     String    // Required field from TiDB structure
-  title     String    @default("New Chat")
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  user      User      @relation(fields: [userId], references: [id])
-  messages  Message[]
-
-  @@index([userId, updatedAt(sort: Desc)])  // Matches TiDB index
+  email     String    @db.VarChar(255)
+  title     String    @default("New Chat") @db.VarChar(255)
+  createdAt DateTime? @default(now()) @db.Timestamp(0)
+  updatedAt DateTime? @default(now()) @updatedAt @db.Timestamp(0)
 }
 
 model Message {
-  id        String   @id @default(cuid())  // VARCHAR(30)-compatible
-  threadId  String
-  role      String   // "user" or "assistant"
-  content   String   @db.LongText
-  createdAt DateTime @default(now())
-  thread    Thread   @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  id        String    @id @default(cuid()) @db.VarChar(30)
+  threadId  String    @db.VarChar(30)
+  role      String    @db.VarChar(50)
+  content   String    @db.LongText
+  createdAt DateTime? @default(now()) @db.Timestamp(0)
 
-  @@index([threadId, createdAt])  // Matches TiDB index (asc by default)
+  @@index([threadId, createdAt], map: "idx_message_thread_created")
 }
 
 model pdf_documents {
-  id                BigInt   @id @default(autoincrement())
+  id                BigInt                      @id @default(autoincrement())
   filename          String
   file_hash         String
-  chunk_index       Int      @default(0)
-  chunk_text        String   @db.LongText
-  full_text_preview String?  @db.Text
-  embedding         String? // Store as JSON string
-  created_at        DateTime @default(now())
+  chunk_index       Int                         @default(0)
+  chunk_text        String                      @db.LongText
+  full_text_preview String?                     @db.Text
+  embedding         Unsupported("vector(384)")?
+  created_at        DateTime                    @default(now())
 
   @@unique([file_hash, chunk_index])
   @@index([filename])

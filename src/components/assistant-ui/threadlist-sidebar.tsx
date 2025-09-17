@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Github, MessagesSquare } from "lucide-react";
+import { Github, MessagesSquare, Settings } from "lucide-react";
 import Link from "next/link";
 import {
   Sidebar,
@@ -65,6 +65,21 @@ export function ThreadListSidebar({
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
+              <Link href="/settings">
+                <div className="aui-sidebar-footer-icon-wrapper flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                  <Settings className="aui-sidebar-footer-icon size-4" />
+                </div>
+                <div className="aui-sidebar-footer-heading flex flex-col gap-0.5 leading-none">
+                  <span className="aui-sidebar-footer-title font-semibold">
+                    Settings
+                  </span>
+                  <span>Profile & Account</span>
+                </div>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          {/* <SidebarMenuItem>
+            <SidebarMenuButton size="lg" asChild>
               <Link
                 href="https://github.com/assistant-ui/assistant-ui"
                 target="_blank"
@@ -80,7 +95,7 @@ export function ThreadListSidebar({
                 </div>
               </Link>
             </SidebarMenuButton>
-          </SidebarMenuItem>
+          </SidebarMenuItem> */}
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>
