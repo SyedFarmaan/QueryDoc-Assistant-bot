@@ -8,14 +8,21 @@ generator client {
 }
 
 model User {
-  id       Int       @id @default(autoincrement())
-  email    String    @unique
-  password String?
-  provider String?
-  googleId String?   @unique
-  chatLogs ChatLog[] @relation("UserChatLogs")
-  threads  Thread[]
+  id          Int       @id @default(autoincrement())
+  email       String    @unique
+  firstName   String?   @db.VarChar(100)
+  lastName    String?   @db.VarChar(100)
+  phoneNumber String?   @db.VarChar(20)
+  occupation  String?   @db.VarChar(100)
+  address     String?   @db.VarChar(255)
+  password    String?   @db.VarChar(191)
+  googleId    String?   @unique @db.VarChar(191)
+  provider    String?   @db.VarChar(191)
+
+  chatLogs    ChatLog[] @relation("UserChatLogs")
+  threads     Thread[]
 }
+
 
 model ChatLog {
   id        Int      @id @default(autoincrement())
