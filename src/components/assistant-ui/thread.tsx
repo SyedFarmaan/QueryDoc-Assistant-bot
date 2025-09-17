@@ -67,9 +67,6 @@ export const Thread: FC<ThreadProps> = ({ onMessageSent, prefetchedMessages }) =
   const hasPrefetched = useMemo(() => (prefetchedMessages?.length || 0) > 0, [prefetchedMessages]);
   const showWelcome = useMemo(() => !hasPrefetched && !hasInput && !hasSubmitted, [hasPrefetched, hasInput, hasSubmitted]);
 
-  const handleComposerInputChange = useCallback((has: boolean) => {
-    setHasInput(has);
-  }, []);
 
   const handleSubmitted = useCallback(() => {
     setHasSubmitted(true);

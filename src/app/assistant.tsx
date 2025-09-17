@@ -76,7 +76,7 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
     if (decoded?.userId) {
       fetchThreads();
     }
-  }, [decoded?.userId,fetchThreads]);
+  }, [decoded?.userId]);
 
   // Don't auto-load first thread on initial page load - show welcome screen instead
   // Users can click on threads in sidebar to load them

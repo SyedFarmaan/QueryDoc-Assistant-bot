@@ -34,7 +34,8 @@ export default function SettingsPage() {
         if (!res.ok) throw new Error(data.error || 'Failed to load profile');
         setProfile(data);
       } catch (e: unknown) {
-        setError(e.message || 'Error');
+        const message = e instanceof Error ? e.message : 'Error'; // Error on `e.message`
+        setError(message);
       } finally {
         setLoading(false);
       }
@@ -75,7 +76,8 @@ export default function SettingsPage() {
       setProfile(data);
       setSuccess('Saved successfully');
     } catch (e: unknown) {
-      setError(e.message || 'Error');
+      const message = e instanceof Error ? e.message : 'Error'; // Error on `e.message`
+      setError(message);
     } finally {
       setSaving(false);
     }

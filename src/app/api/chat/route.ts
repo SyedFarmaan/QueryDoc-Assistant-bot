@@ -1,13 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
 import { getEmbedding } from "../../../lib/embed";
-import { streamText, convertToCoreMessages } from "ai";
+import { streamText, CoreMessage } from "ai";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import jwt from "jsonwebtoken";
-import { UIMessage, UIMessagePart } from "ai"; // Import types from the `ai` package
-
-// Delete the old, incorrect interfaces.
-// Keep only a single set of interfaces, like this:
 
 interface PdfDocumentResult {
   id: number;
@@ -26,17 +22,16 @@ interface Thread {
   updatedAt: Date;
 }
 
-// Define MessagePart to match UIMessagePart
-interface MessagePart extends UIMessagePart {
-  type: "text" | "reasoning"; // Adjust based on what `ai` expects
+interface MessagePart {
+  type: "text" | "tool-invocation" | "tool-output" | "data" | "reasoning";
   text: string;
-  // Add other properties if needed, e.g., toolCallId for tool-related parts
 }
 
 interface AssistantUIMessage {
   role: "user" | "system" | "assistant";
   parts: MessagePart[];
 }
+
 function cosineSimilarity(vecA: number[], vecB: number[]): number {
   let dotProduct = 0;
   let magnitudeA = 0;
@@ -75,12 +70,10 @@ export async function OPTIONS(_req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     // Authentication check
-    // console.log("Request headers:", req.headers);
     const authHeader = req.headers.get("Authorization");
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    // break;
     const token = authHeader.split(" ")[1];
     const decoded = jwt.verify(token, SECRET) as { userId: number };
     const user = await prisma.user.findUnique({
@@ -91,7 +84,6 @@ export async function POST(req: NextRequest) {
 
     // Parse the assistant-ui message format
     const { messages, threadId }: { messages: AssistantUIMessage[]; threadId?: string } = await req.json();
-    // console.log("Received messages:", messages);
 
     if (!messages || messages.length === 0) {
       return NextResponse.json(
@@ -125,9 +117,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Get or create thread
-    
     let thread: Thread;
-
     if (threadId) {
       const foundThread = await prisma.thread.findFirst({
         where: { id: threadId, userId: decoded.userId, email: user.email },
@@ -149,10 +139,6 @@ export async function POST(req: NextRequest) {
       thread = createdThread as Thread;
     }
 
-    // if (!thread) {
-    //   return NextResponse.json({ error: "Thread not found" }, { status: 404 });
-    // }
-
     // Save user message
     await prisma.message.create({
       data: {
@@ -162,14 +148,6 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Log the chat
-    // await prisma.chatLog.create({
-    //   data: {
-    //     userId: decoded.userId,
-    //     email: user.email,
-    //     question: messageContent,
-    //   },
-    // });
     // Update thread timestamp
     await prisma.thread.update({
       where: { id: thread.id },
@@ -234,31 +212,13 @@ export async function POST(req: NextRequest) {
       (r) => r.chunk_text && r.distance < 0.8
     ) || [];
 
-    if (relevantResults.length === 0) {
-      // Use streamText with a simple response when no relevant documents found
-      const result = streamText({
-        model: google("gemini-1.5-flash"),
-        messages: convertToCoreMessages(messages),
-        system: "You are a research assistant specializing in the works of R. Balakrishnan IAS. I couldn't find any relevant information in the documents to answer the current question.",
-      });
-
-      return result.toUIMessageStreamResponse({
-          headers: {
-              "Access-Control-Allow-Origin": "*",
-              "Access-Control-Allow-Methods": "POST, OPTIONS",
-              "Access-Control-Allow-Headers": "Content-Type, Authorization",
-          },
-      });
-    }
-
-    // Build context from relevant results
+    // Build context and system prompt
     const context = relevantResults
       .map((r) => `[Source: ${r.filename}]: ${r.chunk_text}`)
       .join("\n\n");
 
     const sourceFiles = [...new Set(relevantResults.map((r) => r.filename))];
 
-    // Create enhanced system prompt
     const systemPrompt = `
       You are a research assistant specializing in the works of R. Balakrishnan IAS.
       Answer questions based strictly on the provided research documents and context.
@@ -279,23 +239,30 @@ export async function POST(req: NextRequest) {
       The source documents are: ${sourceFiles.join(", ")}.
     `;
 
-    // Create messages array with system prompt and context
-    const enhancedMessages = [
+    // Construct CoreMessage array directly
+    let fullAssistantContent = "";
+    const coreMessages: CoreMessage[] = messages.map((msg) => ({
+      role: msg.role,
+      content: msg.parts
+        .filter((part) => part.type === "text")
+        .map((part) => part.text)
+        .join(" "),
+    }));
+
+    const enhancedMessages: CoreMessage[] = [
       {
-        role: "system" as const,
+        role: "system",
         content: systemPrompt,
       },
-      ...convertToCoreMessages(messages),
+      ...coreMessages,
     ];
-    
-    let fullAssistantContent = "";
+
     const result = streamText({
       model: google("gemini-1.5-flash"),
-      messages: enhancedMessages,  // Or fallback system if no context
+      messages: enhancedMessages,
       temperature: 0.1,
       onFinish: async ({ text }) => {
         fullAssistantContent = text;
-        // Save assistant message after stream completes
         await prisma.message.create({
           data: {
             threadId: thread.id,
@@ -303,7 +270,6 @@ export async function POST(req: NextRequest) {
             content: fullAssistantContent,
           },
         });
-        // Update thread again
         await prisma.thread.update({
           where: { id: thread.id },
           data: { updatedAt: new Date() },
@@ -311,23 +277,13 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // const stream = result.toDataStream(); // Use .toDataStream() instead of .toTextStreamResponse()
-    // Save assistant response (you'll need to capture the full response)
-    // await prisma.message.create({
-    //   data: {
-    //     threadId: thread.id,
-    //     role: "assistant", 
-    //     content: "AI response here", // You'll need to handle this
-    //   },
-    // });
-
-    return result.toUIMessageStreamResponse({
-        headers: {
-            "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Methods": "POST, OPTIONS",
-            "Access-Control-Allow-Headers": "Content-Type, Authorization",
-            "X-Thread-ID": thread.id,
-        },
+    return result.toTextStreamResponse({
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization",
+        "X-Thread-ID": thread.id,
+      },
     });
 
   } catch (error) {
