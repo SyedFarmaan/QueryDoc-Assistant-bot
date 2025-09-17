@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
     });
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    // @ts-ignore - email exists in DB; Prisma Client types may be stale in editor
+    
     const threads = await prisma.thread.findMany({
       where: { userId: decoded.userId, email: user.email },
       orderBy: { updatedAt: "desc" },
@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
     });
 
     return NextResponse.json({ threads });
-  } catch (error) {
+  } catch (_error) {
     return NextResponse.json({ error: "Internal error" }, { status: 500 });
   }
 }

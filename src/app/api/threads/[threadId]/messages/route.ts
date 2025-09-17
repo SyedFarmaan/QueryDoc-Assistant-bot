@@ -22,7 +22,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ thre
     });
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    // @ts-ignore - email exists in DB; Prisma Client types may be stale in editor
+    
     const messages = await prisma.message.findMany({
       where: { 
         threadId,

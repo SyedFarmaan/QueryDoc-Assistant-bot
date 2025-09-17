@@ -33,8 +33,9 @@ export default function SettingsPage() {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Failed to load profile');
         setProfile(data);
-      } catch (e: any) {
-        setError(e.message || 'Error');
+      } catch (e: unknown) {
+        const message = e instanceof Error ? e.message : 'Error'; // Error on `e.message`
+        setError(message);
       } finally {
         setLoading(false);
       }
@@ -74,8 +75,9 @@ export default function SettingsPage() {
       if (!res.ok) throw new Error(data.error || 'Failed to save');
       setProfile(data);
       setSuccess('Saved successfully');
-    } catch (e: any) {
-      setError(e.message || 'Error');
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : 'Error'; // Error on `e.message`
+      setError(message);
     } finally {
       setSaving(false);
     }

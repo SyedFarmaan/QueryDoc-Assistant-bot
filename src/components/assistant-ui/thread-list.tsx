@@ -6,12 +6,14 @@ import {
 import { ArchiveIcon, PlusIcon } from "lucide-react";
 import { Button } from "../ui/button";
 import { TooltipIconButton } from "./tooltip-icon-button";
+import { Skeleton } from "../ui/skeleton";
 
 interface ThreadListProps {
   threads: Array<{ id: string; title: string; updatedAt: string }>;
   onThreadSelect?: (id: string) => void;
   selectedThreadId?: string | null;
   onNewThread?: () => void;
+  isCreatingThread?: boolean;
 }
 
 export const ThreadList: FC<ThreadListProps> = ({
@@ -19,10 +21,12 @@ export const ThreadList: FC<ThreadListProps> = ({
   onThreadSelect,
   selectedThreadId,
   onNewThread,
+  isCreatingThread,
 }) => {
   return (
     <ThreadListPrimitive.Root className="aui-root * aui-thread-list-root flex flex-col items-stretch gap-1.5 border-border outline-ring/50">
       <ThreadListNew onNewThread={onNewThread} />
+      {isCreatingThread && <ThreadListCreatingSkeleton />}
       <ThreadListItems 
         threads={threads} 
         onThreadSelect={onThreadSelect}
@@ -91,22 +95,18 @@ const ThreadListItem: FC<{
   );
 };
 
-const ThreadListItemTitle: FC = () => {
-  return (
-    <span className="aui-thread-list-item-title text-sm">
-      <ThreadListItemPrimitive.Title fallback="New Chat" />
-    </span>
-  );
-};
 
 const ThreadListItemArchive: FC<{ threadId: string }> = ({ threadId }) => {
-  const handleArchive = async () => {
+  const handleArchive = async (e?: React.MouseEvent) => {
+    e?.stopPropagation();
     try {
       const token = localStorage.getItem("token");
       await fetch(`/api/threads/${threadId}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token || ''}` },
       });
+      // Notify app to refresh thread list
+      window.dispatchEvent(new CustomEvent('threads:refresh'));
     } catch (error) {
       console.error("Failed to archive thread:", error);
     }
@@ -123,5 +123,16 @@ const ThreadListItemArchive: FC<{ threadId: string }> = ({ threadId }) => {
         <ArchiveIcon />
       </TooltipIconButton>
     </ThreadListItemPrimitive.Archive>
+  );
+};
+
+const ThreadListCreatingSkeleton: FC = () => {
+  return (
+    <div className="flex items-center gap-2 rounded-lg px-3 py-2">
+      <Skeleton className="h-4 w-5/12" />
+      <div className="ml-auto">
+        <Skeleton className="h-4 w-4" />
+      </div>
+    </div>
   );
 };

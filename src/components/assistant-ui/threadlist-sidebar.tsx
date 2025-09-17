@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Github, MessagesSquare, Settings } from "lucide-react";
+import {MessagesSquare, Settings } from "lucide-react";
 import Link from "next/link";
 import {
   Sidebar,
@@ -18,12 +18,14 @@ export function ThreadListSidebar({
   onThreadSelect,
   selectedThreadId,
   onNewThread,
+  isCreatingThread,
   ...props
 }: React.ComponentProps<typeof Sidebar> & {
   threads: Array<{ id: string; title: string; updatedAt: string }>;
   onThreadSelect?: (id: string) => void;
   selectedThreadId?: string | null;
   onNewThread?: () => void;
+  isCreatingThread?: boolean;
 }) {
   return (
     <Sidebar {...props}>
@@ -58,6 +60,7 @@ export function ThreadListSidebar({
           onThreadSelect={onThreadSelect}
           selectedThreadId={selectedThreadId}
           onNewThread={onNewThread}
+          isCreatingThread={isCreatingThread}
         />
       </SidebarContent>
       <SidebarRail />
@@ -77,25 +80,7 @@ export function ThreadListSidebar({
                 </div>
               </Link>
             </SidebarMenuButton>
-          </SidebarMenuItem>
-          {/* <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild>
-              <Link
-                href="https://github.com/assistant-ui/assistant-ui"
-                target="_blank"
-              >
-                <div className="aui-sidebar-footer-icon-wrapper flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                  <Github className="aui-sidebar-footer-icon size-4" />
-                </div>
-                <div className="aui-sidebar-footer-heading flex flex-col gap-0.5 leading-none">
-                  <span className="aui-sidebar-footer-title font-semibold">
-                    GitHub
-                  </span>
-                  <span>View Source</span>
-                </div>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem> */}
+          </SidebarMenuItem>          
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>

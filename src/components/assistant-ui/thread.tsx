@@ -53,7 +53,7 @@ interface ThreadProps {
 
 interface ComposerProps {
   onMessageSent?: () => Promise<void>;
-  onInputChange?: (hasInput: boolean) => void;
+  
   onSubmitted?: () => void;
   showWelcomeSuggestions?: boolean;
 }
@@ -67,9 +67,6 @@ export const Thread: FC<ThreadProps> = ({ onMessageSent, prefetchedMessages }) =
   const hasPrefetched = useMemo(() => (prefetchedMessages?.length || 0) > 0, [prefetchedMessages]);
   const showWelcome = useMemo(() => !hasPrefetched && !hasInput && !hasSubmitted, [hasPrefetched, hasInput, hasSubmitted]);
 
-  const handleComposerInputChange = useCallback((has: boolean) => {
-    setHasInput(has);
-  }, []);
 
   const handleSubmitted = useCallback(() => {
     setHasSubmitted(true);
@@ -133,8 +130,7 @@ export const Thread: FC<ThreadProps> = ({ onMessageSent, prefetchedMessages }) =
               <div className="aui-thread-viewport-spacer min-h-8 grow" />
             </ThreadPrimitive.If>
             <Composer 
-              onMessageSent={onMessageSent} 
-              onInputChange={handleComposerInputChange}
+              onMessageSent={onMessageSent}               
               onSubmitted={handleSubmitted}
               showWelcomeSuggestions={showWelcome}
             />
@@ -248,7 +244,7 @@ const ThreadWelcomeSuggestions: FC = () => {
   );
 };
 
-const Composer: FC<ComposerProps> = ({ onMessageSent, onInputChange, onSubmitted, showWelcomeSuggestions }) => {
+const Composer: FC<ComposerProps> = ({ onMessageSent, onSubmitted, showWelcomeSuggestions }) => {
   return (
     <div className="aui-composer-wrapper sticky bottom-0 mx-auto flex w-full max-w-[var(--thread-max-width)] flex-col gap-4 overflow-visible rounded-t-3xl bg-background pb-4 md:pb-6">
       <ThreadScrollToBottom />
@@ -265,8 +261,7 @@ const Composer: FC<ComposerProps> = ({ onMessageSent, onInputChange, onSubmitted
           className="aui-composer-input mb-1 max-h-32 min-h-16 w-full resize-none bg-transparent px-3.5 pt-1.5 pb-3 text-base outline-none placeholder:text-muted-foreground focus:outline-primary"
           rows={1}
           autoFocus
-          aria-label="Message input"
-          //onChange={(e: any) => onInputChange?.(!!e?.target?.value)}
+          aria-label="Message input"          
           onKeyDown={(e: React.KeyboardEvent<HTMLTextAreaElement>) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               onSubmitted?.();
@@ -295,22 +290,20 @@ const ComposerAction: FC<ComposerActionProps> = ({ onMessageSent, onSubmitted })
     <div className="aui-composer-action-wrapper relative mx-1 mt-2 mb-2 flex items-center justify-between">
       <ComposerAddAttachment />
 
-      <ThreadPrimitive.If running={false}>
-        <ComposerPrimitive.Send asChild>
-          <TooltipIconButton
-            tooltip="Send message"
-            side="bottom"
-            type="submit"
-            variant="default"
-            size="icon"
-            className="aui-composer-send size-[34px] rounded-full p-1"
-            aria-label="Send message"
-            onClick={handleSend}
-          >
-            <ArrowUpIcon className="aui-composer-send-icon size-5" />
-          </TooltipIconButton>
-        </ComposerPrimitive.Send>
-      </ThreadPrimitive.If>
+      <ComposerPrimitive.Send asChild>
+        <TooltipIconButton
+          tooltip="Send message"
+          side="bottom"
+          type="submit"
+          variant="default"
+          size="icon"
+          className="aui-composer-send size-[34px] rounded-full p-1"
+          aria-label="Send message"
+          onClick={handleSend}
+        >
+          <ArrowUpIcon className="aui-composer-send-icon size-5" />
+        </TooltipIconButton>
+      </ComposerPrimitive.Send>
 
       <ThreadPrimitive.If running>
         <ComposerPrimitive.Cancel asChild>
