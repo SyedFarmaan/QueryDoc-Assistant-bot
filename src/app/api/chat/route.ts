@@ -1,11 +1,13 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
 import { getEmbedding } from "../../../lib/embed";
 import { streamText, convertToCoreMessages } from "ai";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import jwt from "jsonwebtoken";
-// import { DataStreamResponse } from "assistant-stream";
+import { UIMessage, UIMessagePart } from "ai"; // Import types from the `ai` package
+
+// Delete the old, incorrect interfaces.
+// Keep only a single set of interfaces, like this:
 
 interface PdfDocumentResult {
   id: number;
@@ -16,6 +18,25 @@ interface PdfDocumentResult {
   embedding?: string | number[];
 }
 
+interface Thread {
+  id: string;
+  userId: number;
+  email: string;
+  title: string;
+  updatedAt: Date;
+}
+
+// Define MessagePart to match UIMessagePart
+interface MessagePart extends UIMessagePart {
+  type: "text" | "reasoning"; // Adjust based on what `ai` expects
+  text: string;
+  // Add other properties if needed, e.g., toolCallId for tool-related parts
+}
+
+interface AssistantUIMessage {
+  role: "user" | "system" | "assistant";
+  parts: MessagePart[];
+}
 function cosineSimilarity(vecA: number[], vecB: number[]): number {
   let dotProduct = 0;
   let magnitudeA = 0;
@@ -40,7 +61,7 @@ const google = createGoogleGenerativeAI({
 });
 const SECRET = process.env.JWT_SECRET || "your-secret";
 
-export async function OPTIONS(req: NextRequest) {
+export async function OPTIONS(_req: NextRequest) {
   return new NextResponse(null, {
     status: 204,
     headers: {
@@ -69,7 +90,7 @@ export async function POST(req: NextRequest) {
     if (!user) throw new Error("User not found");
 
     // Parse the assistant-ui message format
-    const { messages, threadId }: { messages: Array<{ role: string; parts: Array<{ type: string; text: string }> }>; threadId?: string } = await req.json();
+    const { messages, threadId }: { messages: AssistantUIMessage[]; threadId?: string } = await req.json();
     // console.log("Received messages:", messages);
 
     if (!messages || messages.length === 0) {
@@ -92,8 +113,8 @@ export async function POST(req: NextRequest) {
 
     // Extract text content from the message parts
     const messageContent = latestMessage.parts
-      .filter((part: { type: string }) => part.type === "text")
-      .map((part: { text: string }) => part.text)
+      .filter((part) => part.type === "text")
+      .map((part) => part.text)
       .join(" ");
 
     if (!messageContent.trim()) {
@@ -105,25 +126,27 @@ export async function POST(req: NextRequest) {
 
     // Get or create thread
     
-    let thread;
+    let thread: Thread;
 
     if (threadId) {
-      thread = await prisma.thread.findFirst({
+      const foundThread = await prisma.thread.findFirst({
         where: { id: threadId, userId: decoded.userId, email: user.email },
-      } as any);
-      if (!thread) {
+      });
+      if (!foundThread) {
         return NextResponse.json({ error: "Thread not found" }, { status: 404 });
       }
+      thread = foundThread as Thread;
     } else {
       // Create new thread with title from message
       const title = messageContent.slice(0, 50) + (messageContent.length > 50 ? "..." : "");
-      thread = await prisma.thread.create({
+      const createdThread = await prisma.thread.create({
         data: { 
           userId: decoded.userId, 
           email: user.email,
           title 
         },
-      } as any);
+      });
+      thread = createdThread as Thread;
     }
 
     // if (!thread) {
@@ -194,8 +217,8 @@ export async function POST(req: NextRequest) {
                 typeof doc.embedding === "string"
                   ? JSON.parse(doc.embedding)
                   : doc.embedding;
-            } catch (_) {
-              console.error("Error parsing embedding for doc", doc.id);
+            } catch (error) {
+              console.error("Error parsing embedding for doc", doc.id, error);
               return { ...doc, distance: 1.0 };
             }
             const distance = 1 - cosineSimilarity(queryEmbedding, docEmbedding);
@@ -215,7 +238,7 @@ export async function POST(req: NextRequest) {
       // Use streamText with a simple response when no relevant documents found
       const result = streamText({
         model: google("gemini-1.5-flash"),
-        messages: convertToCoreMessages(messages as any),
+        messages: convertToCoreMessages(messages),
         system: "You are a research assistant specializing in the works of R. Balakrishnan IAS. I couldn't find any relevant information in the documents to answer the current question.",
       });
 
@@ -262,7 +285,7 @@ export async function POST(req: NextRequest) {
         role: "system" as const,
         content: systemPrompt,
       },
-      ...convertToCoreMessages(messages as any),
+      ...convertToCoreMessages(messages),
     ];
     
     let fullAssistantContent = "";

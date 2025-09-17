@@ -91,13 +91,6 @@ const ThreadListItem: FC<{
   );
 };
 
-const ThreadListItemTitle: FC = () => {
-  return (
-    <span className="aui-thread-list-item-title text-sm">
-      <ThreadListItemPrimitive.Title fallback="New Chat" />
-    </span>
-  );
-};
 
 const ThreadListItemArchive: FC<{ threadId: string }> = ({ threadId }) => {
   const handleArchive = async () => {

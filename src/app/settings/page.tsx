@@ -33,7 +33,7 @@ export default function SettingsPage() {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Failed to load profile');
         setProfile(data);
-      } catch (e: any) {
+      } catch (e: unknown) {
         setError(e.message || 'Error');
       } finally {
         setLoading(false);
@@ -74,7 +74,7 @@ export default function SettingsPage() {
       if (!res.ok) throw new Error(data.error || 'Failed to save');
       setProfile(data);
       setSuccess('Saved successfully');
-    } catch (e: any) {
+    } catch (e: unknown) {
       setError(e.message || 'Error');
     } finally {
       setSaving(false);

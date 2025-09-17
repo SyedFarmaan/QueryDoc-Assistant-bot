@@ -53,7 +53,7 @@ interface ThreadProps {
 
 interface ComposerProps {
   onMessageSent?: () => Promise<void>;
-  onInputChange?: (hasInput: boolean) => void;
+  
   onSubmitted?: () => void;
   showWelcomeSuggestions?: boolean;
 }
@@ -133,8 +133,7 @@ export const Thread: FC<ThreadProps> = ({ onMessageSent, prefetchedMessages }) =
               <div className="aui-thread-viewport-spacer min-h-8 grow" />
             </ThreadPrimitive.If>
             <Composer 
-              onMessageSent={onMessageSent} 
-              onInputChange={handleComposerInputChange}
+              onMessageSent={onMessageSent}               
               onSubmitted={handleSubmitted}
               showWelcomeSuggestions={showWelcome}
             />
@@ -248,7 +247,7 @@ const ThreadWelcomeSuggestions: FC = () => {
   );
 };
 
-const Composer: FC<ComposerProps> = ({ onMessageSent, onInputChange, onSubmitted, showWelcomeSuggestions }) => {
+const Composer: FC<ComposerProps> = ({ onMessageSent, onSubmitted, showWelcomeSuggestions }) => {
   return (
     <div className="aui-composer-wrapper sticky bottom-0 mx-auto flex w-full max-w-[var(--thread-max-width)] flex-col gap-4 overflow-visible rounded-t-3xl bg-background pb-4 md:pb-6">
       <ThreadScrollToBottom />
@@ -265,8 +264,7 @@ const Composer: FC<ComposerProps> = ({ onMessageSent, onInputChange, onSubmitted
           className="aui-composer-input mb-1 max-h-32 min-h-16 w-full resize-none bg-transparent px-3.5 pt-1.5 pb-3 text-base outline-none placeholder:text-muted-foreground focus:outline-primary"
           rows={1}
           autoFocus
-          aria-label="Message input"
-          //onChange={(e: any) => onInputChange?.(!!e?.target?.value)}
+          aria-label="Message input"          
           onKeyDown={(e: React.KeyboardEvent<HTMLTextAreaElement>) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               onSubmitted?.();
