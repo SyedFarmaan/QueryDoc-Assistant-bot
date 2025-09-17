@@ -18,12 +18,14 @@ export function ThreadListSidebar({
   onThreadSelect,
   selectedThreadId,
   onNewThread,
+  isCreatingThread,
   ...props
 }: React.ComponentProps<typeof Sidebar> & {
   threads: Array<{ id: string; title: string; updatedAt: string }>;
   onThreadSelect?: (id: string) => void;
   selectedThreadId?: string | null;
   onNewThread?: () => void;
+  isCreatingThread?: boolean;
 }) {
   return (
     <Sidebar {...props}>
@@ -58,6 +60,7 @@ export function ThreadListSidebar({
           onThreadSelect={onThreadSelect}
           selectedThreadId={selectedThreadId}
           onNewThread={onNewThread}
+          isCreatingThread={isCreatingThread}
         />
       </SidebarContent>
       <SidebarRail />

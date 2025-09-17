@@ -290,22 +290,20 @@ const ComposerAction: FC<ComposerActionProps> = ({ onMessageSent, onSubmitted })
     <div className="aui-composer-action-wrapper relative mx-1 mt-2 mb-2 flex items-center justify-between">
       <ComposerAddAttachment />
 
-      <ThreadPrimitive.If running={false}>
-        <ComposerPrimitive.Send asChild>
-          <TooltipIconButton
-            tooltip="Send message"
-            side="bottom"
-            type="submit"
-            variant="default"
-            size="icon"
-            className="aui-composer-send size-[34px] rounded-full p-1"
-            aria-label="Send message"
-            onClick={handleSend}
-          >
-            <ArrowUpIcon className="aui-composer-send-icon size-5" />
-          </TooltipIconButton>
-        </ComposerPrimitive.Send>
-      </ThreadPrimitive.If>
+      <ComposerPrimitive.Send asChild>
+        <TooltipIconButton
+          tooltip="Send message"
+          side="bottom"
+          type="submit"
+          variant="default"
+          size="icon"
+          className="aui-composer-send size-[34px] rounded-full p-1"
+          aria-label="Send message"
+          onClick={handleSend}
+        >
+          <ArrowUpIcon className="aui-composer-send-icon size-5" />
+        </TooltipIconButton>
+      </ComposerPrimitive.Send>
 
       <ThreadPrimitive.If running>
         <ComposerPrimitive.Cancel asChild>

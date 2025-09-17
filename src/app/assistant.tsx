@@ -53,6 +53,7 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
   const [threads, setThreads] = useState<ThreadType[]>([]);
   const [messages, setMessages] = useState<UIMessage[]>([]);
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
+  const [isCreatingThread, setIsCreatingThread] = useState(false);
 
   const token = localStorage.getItem("token");
   const decoded = token ? (jwt.decode(token) as { userId: number } | null) : null;
@@ -77,6 +78,13 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
       fetchThreads();
     }
   }, [decoded?.userId]);
+
+  // Listen for global thread refresh events (e.g., after delete)
+  useEffect(() => {
+    const handler = () => { fetchThreads(); };
+    window.addEventListener('threads:refresh', handler as EventListener);
+    return () => window.removeEventListener('threads:refresh', handler as EventListener);
+  }, []);
 
   // Don't auto-load first thread on initial page load - show welcome screen instead
   // Users can click on threads in sidebar to load them
@@ -160,16 +168,14 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
   };
 
   const handleMessageSent = async () => {
-    const latestThreads = await fetchThreads(); // Refresh threads after new message
-    if (selectedThreadId) {
-      await handleThreadSelect(selectedThreadId); // Reload messages for current thread
-      return;
-    }
-    // If starting a new thread (no selection yet), select the newest thread
-    if (latestThreads.length > 0) {
-      const newestId = latestThreads[0].id;
-      setSelectedThreadId(newestId);
-      await handleThreadSelect(newestId);
+    // Refresh thread list; if no thread is selected yet, select the newest without reloading messages.
+    // Detect first message -> creating a new thread
+    const isNew = !selectedThreadId;
+    if (isNew) setIsCreatingThread(true);
+    const latest = await fetchThreads();
+    if (isNew) setIsCreatingThread(false);
+    if (!selectedThreadId && latest.length > 0) {
+      setSelectedThreadId(latest[0].id);
     }
   };
 
@@ -185,6 +191,7 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
             onThreadSelect={handleThreadSelect}
             selectedThreadId={selectedThreadId}
             onNewThread={handleNewThread}
+            isCreatingThread={isCreatingThread}
           />
           <SidebarInset>
             <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b px-4">
