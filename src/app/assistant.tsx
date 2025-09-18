@@ -165,14 +165,31 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
   };
 
   const handleMessageSent = async () => {
-    // Refresh thread list; if no thread is selected yet, select the newest without reloading messages.
-    // Detect first message -> creating a new thread
+    // Refresh thread list; if no thread is selected yet, select the newest.
     const isNew = !selectedThreadId;
-    if (isNew) setIsCreatingThread(true);
-    const latest = await fetchThreads();
-    if (isNew) setIsCreatingThread(false);
-    if (!selectedThreadId && latest.length > 0) {
-      setSelectedThreadId(latest[0].id);
+    if (!isNew) {
+      await fetchThreads();
+      return;
+    }
+
+    setIsCreatingThread(true);
+    // Poll briefly until the server-created thread appears (created before streaming)
+    let attempts = 0;
+    let newestId: string | null = null;
+    while (attempts < 10 && !newestId) {
+      // eslint-disable-next-line no-await-in-loop
+      const list = await fetchThreads();
+      if (Array.isArray(list) && list.length > 0) {
+        newestId = list[0].id;
+        break;
+      }
+      // eslint-disable-next-line no-await-in-loop
+      await new Promise((r) => setTimeout(r, 250));
+      attempts += 1;
+    }
+    setIsCreatingThread(false);
+    if (!selectedThreadId && newestId) {
+      setSelectedThreadId(newestId);
     }
   };
 
@@ -180,7 +197,7 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
   // The runtime will fetch messages via the transport when needed
 
   return (
-    <AssistantRuntimeProvider runtime={runtime} key={selectedThreadId || "new"}>
+    <AssistantRuntimeProvider runtime={runtime}>
       <SidebarProvider>
         <div className="flex h-dvh w-full pr-0.5">
           <ThreadListSidebar

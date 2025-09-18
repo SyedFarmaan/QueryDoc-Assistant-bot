@@ -127,16 +127,43 @@ export async function POST(req: NextRequest) {
       }
       thread = foundThread as Thread;
     } else {
-      // Create new thread with title from message
-      const title = messageContent.slice(0, 50) + (messageContent.length > 50 ? "..." : "");
-      const createdThread = await prisma.thread.create({
-        data: { 
-          userId: decoded.userId, 
-          email: user.email,
-          title 
-        },
-      });
-      thread = createdThread as Thread;
+      // If this looks like the first message in a brand-new UI thread (messages length is 1),
+      // create a new thread. Otherwise (has prior context but no threadId), attempt to reuse
+      // the most recent thread updated very recently to avoid creating duplicates.
+      const isFirstMessageInNewThread = messages.length === 1;
+
+      if (isFirstMessageInNewThread) {
+        const title = messageContent.slice(0, 50) + (messageContent.length > 50 ? "..." : "");
+        const createdThread = await prisma.thread.create({
+          data: {
+            userId: decoded.userId,
+            email: user.email,
+            title,
+          },
+        });
+        thread = createdThread as Thread;
+      } else {
+        // Try to reuse most recent thread if it was just updated (client may not have threadId yet)
+        const recent = await prisma.thread.findFirst({
+          where: { userId: decoded.userId, email: user.email },
+          orderBy: { updatedAt: "desc" },
+        });
+        const now = Date.now();
+        const isRecent = recent && Math.abs(now - new Date(recent.updatedAt).getTime()) < 2 * 60 * 1000; // 2 minutes
+        if (recent && isRecent) {
+          thread = recent as unknown as Thread;
+        } else {
+          const title = messageContent.slice(0, 50) + (messageContent.length > 50 ? "..." : "");
+          const createdThread = await prisma.thread.create({
+            data: {
+              userId: decoded.userId,
+              email: user.email,
+              title,
+            },
+          });
+          thread = createdThread as Thread;
+        }
+      }
     }
 
     // Save user message
