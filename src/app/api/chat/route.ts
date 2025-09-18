@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
 import { getEmbedding } from "../../../lib/embed";
-import { streamText, CoreMessage } from "ai";
+import { streamText, convertToCoreMessages } from "ai";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import jwt from "jsonwebtoken";
 
@@ -239,24 +239,16 @@ export async function POST(req: NextRequest) {
       The source documents are: ${sourceFiles.join(", ")}.
     `;
 
-    // Construct CoreMessage array directly
-    let fullAssistantContent = "";
-    const coreMessages: CoreMessage[] = messages.map((msg) => ({
-      role: msg.role,
-      content: msg.parts
-        .filter((part) => part.type === "text")
-        .map((part) => part.text)
-        .join(" "),
-    }));
-
-    const enhancedMessages: CoreMessage[] = [
+    // Build messages in Assistant UI compatible format and stream UI events
+    const enhancedMessages = [
       {
-        role: "system",
+        role: "system" as const,
         content: systemPrompt,
       },
-      ...coreMessages,
+      ...convertToCoreMessages(messages as any),
     ];
 
+    let fullAssistantContent = "";
     const result = streamText({
       model: google("gemini-1.5-flash"),
       messages: enhancedMessages,
@@ -277,7 +269,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    return result.toTextStreamResponse({
+    return result.toUIMessageStreamResponse({
       headers: {
         "Access-Control-Allow-Origin": "*",
         "Access-Control-Allow-Methods": "POST, OPTIONS",

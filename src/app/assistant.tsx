@@ -93,6 +93,7 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
     try {
       const res = await fetch("/api/threads", {
         headers: { Authorization: `Bearer ${token || ""}` },
+        cache: "no-store",
       });
 
       if (!res.ok) {
@@ -124,6 +125,7 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
     try {
       const res = await fetch(`/api/threads/${threadId}/messages`, {
         headers: { Authorization: `Bearer ${token || ""}` },
+        cache: "no-store",
       });
 
       if (!res.ok) {
@@ -144,12 +146,7 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
 
       setMessages(uiMessages);
 
-      // Reset the UI runtime to a fresh thread view
-      try {
-        await runtime.switchToNewThread();
-      } catch (e) {
-        console.error("Failed to reset runtime thread:", e);
-      }
+      // Do not reset runtime thread here; we want to keep sending into this selected thread
     } catch (error) {
       console.error("Error fetching messages:", error);
       setMessages([]);
@@ -223,7 +220,10 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
             <div className="flex-1 overflow-hidden">
               {isLoadingMessages ? (
                 <div className="flex h-full items-center justify-center">
-                  <div className="text-muted-foreground">Loading messages...</div>
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <span className="inline-block size-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground" />
+                    Loading messages...
+                  </div>
                 </div>
               ) : (
                 <Thread onMessageSent={handleMessageSent} prefetchedMessages={messages} />
