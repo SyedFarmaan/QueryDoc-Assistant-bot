@@ -93,6 +93,7 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
     try {
       const res = await fetch("/api/threads", {
         headers: { Authorization: `Bearer ${token || ""}` },
+        cache: "no-store",
       });
 
       if (!res.ok) {
@@ -124,6 +125,7 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
     try {
       const res = await fetch(`/api/threads/${threadId}/messages`, {
         headers: { Authorization: `Bearer ${token || ""}` },
+        cache: "no-store",
       });
 
       if (!res.ok) {
@@ -144,12 +146,7 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
 
       setMessages(uiMessages);
 
-      // Reset the UI runtime to a fresh thread view
-      try {
-        await runtime.switchToNewThread();
-      } catch (e) {
-        console.error("Failed to reset runtime thread:", e);
-      }
+      // Do not reset runtime thread here; we want to keep sending into this selected thread
     } catch (error) {
       console.error("Error fetching messages:", error);
       setMessages([]);
@@ -168,14 +165,31 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
   };
 
   const handleMessageSent = async () => {
-    // Refresh thread list; if no thread is selected yet, select the newest without reloading messages.
-    // Detect first message -> creating a new thread
+    // Refresh thread list; if no thread is selected yet, select the newest.
     const isNew = !selectedThreadId;
-    if (isNew) setIsCreatingThread(true);
-    const latest = await fetchThreads();
-    if (isNew) setIsCreatingThread(false);
-    if (!selectedThreadId && latest.length > 0) {
-      setSelectedThreadId(latest[0].id);
+    if (!isNew) {
+      await fetchThreads();
+      return;
+    }
+
+    setIsCreatingThread(true);
+    // Poll briefly until the server-created thread appears (created before streaming)
+    let attempts = 0;
+    let newestId: string | null = null;
+    while (attempts < 10 && !newestId) {
+      // eslint-disable-next-line no-await-in-loop
+      const list = await fetchThreads();
+      if (Array.isArray(list) && list.length > 0) {
+        newestId = list[0].id;
+        break;
+      }
+      // eslint-disable-next-line no-await-in-loop
+      await new Promise((r) => setTimeout(r, 250));
+      attempts += 1;
+    }
+    setIsCreatingThread(false);
+    if (!selectedThreadId && newestId) {
+      setSelectedThreadId(newestId);
     }
   };
 
@@ -183,7 +197,7 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
   // The runtime will fetch messages via the transport when needed
 
   return (
-    <AssistantRuntimeProvider runtime={runtime} key={selectedThreadId || "new"}>
+    <AssistantRuntimeProvider runtime={runtime}>
       <SidebarProvider>
         <div className="flex h-dvh w-full pr-0.5">
           <ThreadListSidebar
@@ -223,7 +237,10 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
             <div className="flex-1 overflow-hidden">
               {isLoadingMessages ? (
                 <div className="flex h-full items-center justify-center">
-                  <div className="text-muted-foreground">Loading messages...</div>
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <span className="inline-block size-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground" />
+                    Loading messages...
+                  </div>
                 </div>
               ) : (
                 <Thread onMessageSent={handleMessageSent} prefetchedMessages={messages} />
