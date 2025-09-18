@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
 import { getEmbedding } from "../../../lib/embed";
-import { streamText, convertToCoreMessages } from "ai";
+import { streamText } from "ai";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import jwt from "jsonwebtoken";
 
@@ -267,12 +267,20 @@ export async function POST(req: NextRequest) {
     `;
 
     // Build messages in Assistant UI compatible format and stream UI events
+    const coreMessages = messages.map((msg) => ({
+      role: msg.role,
+      content: msg.parts
+        .filter((part) => part.type === "text")
+        .map((part) => part.text)
+        .join(" "),
+    }));
+
     const enhancedMessages = [
       {
         role: "system" as const,
         content: systemPrompt,
       },
-      ...convertToCoreMessages(messages as any),
+      ...coreMessages,
     ];
 
     let fullAssistantContent = "";
