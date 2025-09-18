@@ -21,7 +21,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "../components/ui/breadcrumb";
-import { Dispatch, SetStateAction, useState, useEffect } from "react";
+import { Dispatch, SetStateAction, useState, useEffect, useMemo } from "react";
 import jwt from "jsonwebtoken";
 
 interface AssistantProps {
@@ -58,19 +58,16 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
   const token = localStorage.getItem("token");
   const decoded = token ? (jwt.decode(token) as { userId: number } | null) : null;
 
-  // Initialize runtime with transport (depends on selectedThreadId and token)
-  const runtime = useChatRuntime({
-    transport: new AssistantChatTransport({
-      api: "/api/chat",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token || ""}`,
-      },
-      body: {
-        threadId: selectedThreadId,
-      },
-    }),
-  });
+  // Initialize transport and runtime (keep transport stable across thread changes)
+  const transport = useMemo(() => new AssistantChatTransport({
+    api: "/api/chat",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${token || ""}`,
+    },
+  }), [token]);
+
+  const runtime = useChatRuntime({ transport });
 
   // Fetch threads on component mount
   useEffect(() => {
@@ -123,6 +120,9 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
     setMessages([]); // Clear previous messages
 
     try {
+      // Point runtime to this thread for subsequent sends
+      try { await runtime.switchToThread?.(threadId); } catch {}
+
       const res = await fetch(`/api/threads/${threadId}/messages`, {
         headers: { Authorization: `Bearer ${token || ""}` },
         cache: "no-store",
@@ -156,27 +156,29 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
   };
 
   const handleNewThread = async () => {
-    setSelectedThreadId(null);
-    setMessages([]);
     try {
+      // Switch runtime to a valid new thread context
       await runtime.switchToNewThread();
     } catch {}
-    await fetchThreads(); // Refresh threads
+    // Reset UI for a brand-new thread and let handleMessageSent update sidebar after first send
+    setSelectedThreadId(null);
+    setMessages([]);
+    await fetchThreads();
   };
 
-  const handleMessageSent = async () => {
+  const handleMessageSent = async (): Promise<void> => {
     // Refresh thread list; if no thread is selected yet, select the newest.
     const isNew = !selectedThreadId;
+    await fetchThreads();
     if (!isNew) {
-      await fetchThreads();
       return;
     }
 
     setIsCreatingThread(true);
-    // Poll briefly until the server-created thread appears (created before streaming)
+    // Poll until the server-created thread appears (created before/around streaming)
     let attempts = 0;
     let newestId: string | null = null;
-    while (attempts < 10 && !newestId) {
+    while (attempts < 40 && !newestId) {
       // eslint-disable-next-line no-await-in-loop
       const list = await fetchThreads();
       if (Array.isArray(list) && list.length > 0) {
@@ -243,7 +245,11 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
                   </div>
                 </div>
               ) : (
-                <Thread onMessageSent={handleMessageSent} prefetchedMessages={messages} />
+                <Thread
+                  key={selectedThreadId ?? 'new'}
+                  onMessageSent={handleMessageSent}
+                  prefetchedMessages={messages}
+                />
               )}
             </div>
           </SidebarInset>

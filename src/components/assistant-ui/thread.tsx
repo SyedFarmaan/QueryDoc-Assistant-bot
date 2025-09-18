@@ -185,14 +185,19 @@ const ThreadWelcome: FC = () => {
   );
 };
 
-const ThreadWelcomeSuggestions: FC = () => {
+interface ThreadWelcomeSuggestionsProps {
+  onMessageSent?: () => Promise<void>;
+  onSubmitted?: () => void;
+}
+
+const ThreadWelcomeSuggestions: FC<ThreadWelcomeSuggestionsProps> = ({ onMessageSent, onSubmitted }) => {
   return (
     <div className="aui-thread-welcome-suggestions grid w-full gap-2 @md:grid-cols-2">
       {[
         {
-          "title": "Who is R. Balakrishnan?",
-          "label": "the bureaucrat and writer",
-          "action": "Who is R. Balakrishnan?"
+          "title": "hello",
+          "label": "hello",
+          "action": "hello"
         },
         {
           "title": "What is his research focus ?",
@@ -225,10 +230,16 @@ const ThreadWelcomeSuggestions: FC = () => {
             autoSend
             asChild
           >
-            <Button
+                        <Button
               variant="ghost"
               className="aui-thread-welcome-suggestion h-auto w-full flex-1 flex-wrap items-start justify-start gap-1 rounded-3xl border px-5 py-4 text-left text-sm @md:flex-col dark:hover:bg-accent/60"
               aria-label={suggestedAction.action}
+              onClick={() => {
+                onSubmitted?.();
+                setTimeout(() => {
+                  onMessageSent?.();
+                }, 350);
+              }}
             >
               <span className="aui-thread-welcome-suggestion-text-1 font-medium">
                 {suggestedAction.title}
@@ -251,7 +262,7 @@ const Composer: FC<ComposerProps> = ({ onMessageSent, onSubmitted, showWelcomeSu
       {/* Hide suggestions when runtime has messages or when parent flags not to show */}
       {showWelcomeSuggestions && (
         <ThreadPrimitive.Empty>
-          <ThreadWelcomeSuggestions />
+          <ThreadWelcomeSuggestions onMessageSent={onMessageSent} onSubmitted={onSubmitted} />
         </ThreadPrimitive.Empty>
       )}
       <ComposerPrimitive.Root className="aui-composer-root relative flex w-full flex-col rounded-3xl border border-border bg-muted px-1 pt-2 shadow-[0_9px_9px_0px_rgba(0,0,0,0.01),0_2px_5px_0px_rgba(0,0,0,0.06)] dark:border-muted-foreground/15">
@@ -265,7 +276,6 @@ const Composer: FC<ComposerProps> = ({ onMessageSent, onSubmitted, showWelcomeSu
           onKeyDown={(e: React.KeyboardEvent<HTMLTextAreaElement>) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               onSubmitted?.();
-              // Also trigger sidebar refresh immediately after send
               setTimeout(() => {
                 onMessageSent?.();
               }, 150);
