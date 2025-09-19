@@ -17,7 +17,7 @@ export default function ThemeToggle() {
   }
 
   const toggleTheme = () => {
-    console.log('Toggling theme:', theme === 'dark' ? 'light' : 'dark');
+    // console.log('Toggling theme:', theme === 'dark' ? 'light' : 'dark');
     setTheme(theme === 'dark' ? 'light' : 'dark');
   };
 
