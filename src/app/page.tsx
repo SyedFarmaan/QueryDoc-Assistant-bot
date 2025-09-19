@@ -46,17 +46,22 @@ export default function Home() {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center min-h-screen">
+      <div className="flex justify-center items-center h-dvh overflow-hidden">
         <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
   }
 
-  return isLoggedIn ? (
-    <><Assistant setIsLoggedIn={setIsLoggedIn} />
-    <Footer />
-    </>
-  ) : (
-    <><AuthForm onLoginSuccess={handleLoginSuccess} /><Footer /></>
+  return (
+    <main className="flex h-dvh flex-col overflow-hidden">
+      <div className="flex-1 overflow-hidden">
+        {isLoggedIn ? (
+          <Assistant setIsLoggedIn={setIsLoggedIn} />
+        ) : (
+          <AuthForm onLoginSuccess={handleLoginSuccess} />
+        )}
+      </div>
+      <Footer />
+    </main>
   );
 }

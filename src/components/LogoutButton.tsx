@@ -2,6 +2,7 @@
 import { Dispatch, SetStateAction } from 'react';
 import { AssistantRuntime } from '@assistant-ui/react';
 import ThemeToggle from '../components/ThemeToggle';
+import { LogOut } from 'lucide-react';
 
 interface LogoutButtonProps {
   setIsLoggedIn: Dispatch<SetStateAction<boolean>>;
@@ -14,7 +15,7 @@ export default function LogoutButton({
   setIsLoggedIn,
   runtime,
   buttonText = 'Log Out',
-  className = 'px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600 transition',
+  className = 'inline-flex items-center justify-center rounded-full p-2 border border-gray-300 hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800 transition',
 }: LogoutButtonProps) {
   const handleLogout = () => {
     localStorage.removeItem('token');
@@ -25,10 +26,14 @@ export default function LogoutButton({
   return (
     <>
       <ThemeToggle />
-    
-    <button onClick={handleLogout} className={className}>
-      {buttonText}
-    </button>
+      <button
+        onClick={handleLogout}
+        className={className}
+        aria-label={buttonText}
+        title={buttonText}
+      >
+        <LogOut className="h-5 w-5" />
+      </button>
     </>
   );
 }

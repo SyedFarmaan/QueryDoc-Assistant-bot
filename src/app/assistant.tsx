@@ -262,7 +262,7 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
   return (
     <AssistantRuntimeProvider key={`rt-${runtimeReset}`} runtime={runtime}>
       <SidebarProvider>
-        <div className="flex h-dvh w-full pr-0.5">
+        <div className="flex h-full w-full pr-0.5">
           <ThreadListSidebar
             threads={threads}
             onThreadSelect={handleThreadSelect}
