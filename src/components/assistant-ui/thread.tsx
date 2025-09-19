@@ -20,11 +20,7 @@ import {
 import type { FC } from "react";
 import { useState, useMemo, useCallback } from "react";
 
-import {
-  ComposerAddAttachment,
-  ComposerAttachments,
-  UserMessageAttachments,
-} from "./attachment";
+import { UserMessageAttachments } from "./attachment";
 import { MarkdownText } from "./markdown-text";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -81,7 +77,7 @@ export const Thread: FC<ThreadProps> = ({ onMessageSent, prefetchedMessages }) =
             ["--thread-max-width" as string]: "44rem",
           }}
         >
-          <ThreadPrimitive.Viewport className="aui-thread-viewport relative flex flex-1 flex-col overflow-x-auto overflow-y-scroll px-4">
+          <ThreadPrimitive.Viewport className="aui-thread-viewport relative flex flex-1 flex-col overflow-hidden px-4">
             {showWelcome && <ThreadWelcome />}
             {/* Render prefetched messages (from server) prior to live runtime messages */}
             {Array.isArray(prefetchedMessages) && prefetchedMessages.length > 0 && (
@@ -129,12 +125,12 @@ export const Thread: FC<ThreadProps> = ({ onMessageSent, prefetchedMessages }) =
             <ThreadPrimitive.If empty={false}>
               <div className="aui-thread-viewport-spacer min-h-8 grow" />
             </ThreadPrimitive.If>
-            <Composer 
-              onMessageSent={onMessageSent}               
-              onSubmitted={handleSubmitted}
-              showWelcomeSuggestions={showWelcome}
-            />
           </ThreadPrimitive.Viewport>
+          <Composer 
+            onMessageSent={onMessageSent}               
+            onSubmitted={handleSubmitted}
+            showWelcomeSuggestions={showWelcome}
+          />
         </ThreadPrimitive.Root>
       </MotionConfig>
     </LazyMotion>
@@ -257,7 +253,7 @@ const ThreadWelcomeSuggestions: FC<ThreadWelcomeSuggestionsProps> = ({ onMessage
 
 const Composer: FC<ComposerProps> = ({ onMessageSent, onSubmitted, showWelcomeSuggestions }) => {
   return (
-    <div className="aui-composer-wrapper sticky bottom-0 mx-auto flex w-full max-w-[var(--thread-max-width)] flex-col gap-4 overflow-visible rounded-t-3xl bg-background pb-4 md:pb-6">
+    <div className="aui-composer-wrapper mx-auto flex w-full max-w-[var(--thread-max-width)] flex-col gap-4 overflow-visible rounded-t-3xl bg-background pb-4 md:pb-6">
       <ThreadScrollToBottom />
       {/* Hide suggestions when runtime has messages or when parent flags not to show */}
       {showWelcomeSuggestions && (
@@ -266,7 +262,6 @@ const Composer: FC<ComposerProps> = ({ onMessageSent, onSubmitted, showWelcomeSu
         </ThreadPrimitive.Empty>
       )}
       <ComposerPrimitive.Root className="aui-composer-root relative flex w-full flex-col rounded-3xl border border-border bg-muted px-1 pt-2 shadow-[0_9px_9px_0px_rgba(0,0,0,0.01),0_2px_5px_0px_rgba(0,0,0,0.06)] dark:border-muted-foreground/15">
-        <ComposerAttachments />
         <ComposerPrimitive.Input
           placeholder="Send a message..."
           className="aui-composer-input mb-1 max-h-32 min-h-16 w-full resize-none bg-transparent px-3.5 pt-1.5 pb-3 text-base outline-none placeholder:text-muted-foreground focus:outline-primary"
@@ -297,9 +292,7 @@ const ComposerAction: FC<ComposerActionProps> = ({ onMessageSent, onSubmitted })
   };
 
   return (
-    <div className="aui-composer-action-wrapper relative mx-1 mt-2 mb-2 flex items-center justify-between">
-      <ComposerAddAttachment />
-
+    <div className="aui-composer-action-wrapper relative mx-1 mt-2 mb-2 flex items-center justify-end">
       <ComposerPrimitive.Send asChild>
         <TooltipIconButton
           tooltip="Send message"

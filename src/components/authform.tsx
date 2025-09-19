@@ -62,17 +62,17 @@ export default function AuthForm({ onLoginSuccess }: AuthFormProps) {
   };
 
   return (
-    <>
-    <div className='flex justify-end'>
-      <ThemeToggle />
-    </div>
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 px-4">
-      <div className="w-full max-w-md bg-white p-8 rounded-lg shadow-md">
+    <div className="flex h-full flex-col overflow-hidden bg-background text-foreground">
+      <div className='flex justify-end p-2'>
+        <ThemeToggle />
+      </div>
+      <div className="flex flex-1 items-center justify-center px-4">
+        <div className="w-full max-w-md rounded-lg border border-border bg-card text-card-foreground p-6 shadow-md">
         <h2 className="text-2xl font-bold mb-6 text-center">
           {isSignup ? 'Sign Up' : 'Log In'}
         </h2>
         {error && (
-          <div className="mb-4 p-3 bg-red-100 text-red-700 rounded">
+          <div className="mb-4 rounded bg-red-100 p-3 text-red-700 dark:bg-red-900/30 dark:text-red-200">
             {error}
           </div>
         )}
@@ -81,14 +81,14 @@ export default function AuthForm({ onLoginSuccess }: AuthFormProps) {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="Email"
-          className="w-full p-3 mb-4 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="w-full mb-4 rounded border border-border bg-background p-3 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
         <input
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Password"
-          className="w-full p-3 mb-6 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="w-full mb-6 rounded border border-border bg-background p-3 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
         {isAuthLoading ? (
           <div className="flex justify-center">
@@ -112,7 +112,7 @@ export default function AuthForm({ onLoginSuccess }: AuthFormProps) {
             <div className="my-4 border-t border-gray-300"></div>
             <button
               onClick={handleGoogleSignIn}
-              className="flex items-center justify-center gap-2 w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 transition"
+              className="flex w-full items-center justify-center gap-2 rounded-md border border-border bg-background px-4 py-2 text-sm font-medium text-foreground shadow-sm transition hover:bg-accent"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -141,8 +141,8 @@ export default function AuthForm({ onLoginSuccess }: AuthFormProps) {
             </button>
           </>
         )}
+        </div>
       </div>
     </div>
-    </>
   );
 }
