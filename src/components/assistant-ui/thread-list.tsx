@@ -1,8 +1,16 @@
-import type { FC } from "react";
+import React, { type FC } from "react";
 import { ArchiveIcon, PlusIcon } from "lucide-react";
 import { Button } from "../ui/button";
 import { TooltipIconButton } from "./tooltip-icon-button";
 import { Skeleton } from "../ui/skeleton";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../ui/dialog";
 
 interface ThreadListProps {
   threads: Array<{ id: string; title: string; updatedAt: string }>;
@@ -95,30 +103,87 @@ const ThreadListItem: FC<{
 
 
 const ThreadListItemArchive: FC<{ threadId: string }> = ({ threadId }) => {
-  const handleArchive = async (e?: React.MouseEvent) => {
+  const [open, setOpen] = React.useState(false);
+  const [isDeleting, setIsDeleting] = React.useState(false);
+
+  const startDelete = (e?: React.MouseEvent) => {
     e?.stopPropagation();
+    setOpen(true);
+  };
+
+  const confirmDelete = async () => {
     try {
+      setIsDeleting(true);
       const token = localStorage.getItem("token");
-      await fetch(`/api/threads/${threadId}`, {
+      const res = await fetch(`/api/threads/${threadId}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token || ''}` },
       });
-      // Notify app to refresh thread list
+      if (res.status === 401) {
+        // trigger global logout
+        window.dispatchEvent(new CustomEvent('auth:logout'));
+        return;
+      }
+      if (!res.ok) {
+        console.error("Failed to archive thread:", res.status, await res.text());
+        return;
+      }
+      // Notify app to refresh thread list and clear right panel if needed
       window.dispatchEvent(new CustomEvent('threads:refresh'));
+      window.dispatchEvent(new CustomEvent('thread:deleted', { detail: { threadId } }));
+      setOpen(false);
     } catch (error) {
       console.error("Failed to archive thread:", error);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
   return (
-    <TooltipIconButton
-      className="aui-thread-list-item-archive mr-3 ml-auto size-4 p-0 text-foreground hover:text-primary"
-      variant="ghost"
-      tooltip="Archive thread"
-      onClick={handleArchive}
-    >
-      <ArchiveIcon />
-    </TooltipIconButton>
+    <>
+      <TooltipIconButton
+        className="aui-thread-list-item-archive mr-3 ml-auto size-4 p-0 text-foreground hover:text-primary"
+        variant="ghost"
+        tooltip="Archive thread"
+        onClick={startDelete}
+      >
+        <ArchiveIcon />
+      </TooltipIconButton>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent showCloseButton={!isDeleting}>
+          <DialogHeader>
+            <DialogTitle>Delete conversation?</DialogTitle>
+            <DialogDescription>
+              This conversation will be deleted permanently. This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="ghost"
+              onClick={() => setOpen(false)}
+              disabled={isDeleting}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={confirmDelete}
+              disabled={isDeleting}
+            >
+              {isDeleting ? (
+                <span className="inline-flex items-center gap-2">
+                  <span className="inline-block size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                  Deleting...
+                </span>
+              ) : (
+                "Yes, delete"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 };
 

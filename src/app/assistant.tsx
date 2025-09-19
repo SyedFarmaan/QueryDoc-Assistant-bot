@@ -54,9 +54,11 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
   const [messages, setMessages] = useState<UIMessage[]>([]);
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [isCreatingThread, setIsCreatingThread] = useState(false);
+  // bump this to remount the runtime provider when needed (e.g., after delete)
+  const [runtimeReset, setRuntimeReset] = useState(0);
 
   const token = localStorage.getItem("token");
-  const decoded = token ? (jwt.decode(token) as { userId: number } | null) : null;
+  const decoded = token ? (jwt.decode(token) as { userId: number; exp?: number } | null) : null;
 
   // Initialize transport and runtime (keep transport stable across thread changes)
   const transport = useMemo(() => new AssistantChatTransport({
@@ -68,6 +70,17 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
   }), [token]);
 
   const runtime = useChatRuntime({ transport });
+
+  // Helper: perform logout and reset runtime
+  const performLogout = async () => {
+    try {
+      localStorage.removeItem("token");
+      setIsLoggedIn(false);
+      await runtime.switchToNewThread();
+    } catch {
+      // no-op
+    }
+  };
 
   // Fetch threads on component mount
   useEffect(() => {
@@ -83,6 +96,46 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
     return () => window.removeEventListener('threads:refresh', handler as EventListener);
   }, []);
 
+  // Listen for global auth logout events
+  useEffect(() => {
+    const onLogout = () => { performLogout(); };
+    window.addEventListener('auth:logout', onLogout as EventListener);
+    return () => window.removeEventListener('auth:logout', onLogout as EventListener);
+  }, []);
+
+  // Clear right panel if the currently selected thread was deleted
+  useEffect(() => {
+    const onThreadDeleted = (e: Event) => {
+      const ce = e as CustomEvent<{ threadId: string }>;
+      if (ce?.detail?.threadId && ce.detail.threadId === selectedThreadId) {
+        setSelectedThreadId(null);
+        setMessages([]);
+        try { runtime.switchToNewThread?.(); } catch {}
+        // Force remount the runtime context to drop any stale resources
+        setRuntimeReset((v) => v + 1);
+      }
+    };
+    window.addEventListener('thread:deleted', onThreadDeleted as EventListener);
+    return () => window.removeEventListener('thread:deleted', onThreadDeleted as EventListener);
+  }, [selectedThreadId, runtime]);
+
+  // Auto logout when token is expired or reaches exp
+  useEffect(() => {
+    if (!decoded?.exp) return;
+    const nowMs = Date.now();
+    const expMs = decoded.exp * 1000;
+    if (expMs <= nowMs) {
+      // Token already expired
+      performLogout();
+      return;
+    }
+    const timeout = setTimeout(() => {
+      performLogout();
+    }, expMs - nowMs);
+    return () => clearTimeout(timeout);
+  // We intentionally only depend on decoded?.exp
+  }, [decoded?.exp]);
+
   // Don't auto-load first thread on initial page load - show welcome screen instead
   // Users can click on threads in sidebar to load them
 
@@ -93,6 +146,10 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
         cache: "no-store",
       });
 
+      if (res.status === 401) {
+        await performLogout();
+        return [];
+      }
       if (!res.ok) {
         console.error("Failed to fetch threads:", res.status, res.statusText);
         setThreads([]);
@@ -128,6 +185,10 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
         cache: "no-store",
       });
 
+      if (res.status === 401) {
+        await performLogout();
+        return;
+      }
       if (!res.ok) {
         console.error("Failed to fetch messages:", res.status);
         setMessages([]);
@@ -199,7 +260,7 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
   // The runtime will fetch messages via the transport when needed
 
   return (
-    <AssistantRuntimeProvider runtime={runtime}>
+    <AssistantRuntimeProvider key={`rt-${runtimeReset}`} runtime={runtime}>
       <SidebarProvider>
         <div className="flex h-dvh w-full pr-0.5">
           <ThreadListSidebar
@@ -212,25 +273,7 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
           <SidebarInset>
             <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b px-4">
               <div>
-                <SidebarTrigger />
-                <Separator orientation="horizontal" className="mr-2 h-4" />
-                <Breadcrumb>
-                  <BreadcrumbList>
-                    <BreadcrumbItem className="hidden md:block">
-                      <BreadcrumbLink
-                        href="https://www.assistant-ui.com/docs/getting-started"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        Build Your Own ChatGPT UX
-                      </BreadcrumbLink>
-                    </BreadcrumbItem>
-                    <BreadcrumbSeparator className="hidden md:block" />
-                    <BreadcrumbItem>
-                      <BreadcrumbPage>Starter Template</BreadcrumbPage>
-                    </BreadcrumbItem>
-                  </BreadcrumbList>
-                </Breadcrumb>
+                <SidebarTrigger />                                
               </div>
               <div>
                 <LogoutButton setIsLoggedIn={setIsLoggedIn} runtime={runtime} />

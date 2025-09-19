@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
+import jwt from 'jsonwebtoken';
 import { Assistant } from './assistant';
 import AuthForm from '../components/authform';
 import Footer from '../components/Footer';
@@ -10,10 +11,32 @@ export default function Home() {
   useEffect(() => {
     const token = localStorage.getItem('token');
     if (token) {
-      // You might want to validate the token here
-      setIsLoggedIn(true);
+      try {
+        const decoded = jwt.decode(token) as { exp?: number } | null;
+        const expMs = decoded?.exp ? decoded.exp * 1000 : undefined;
+        if (!expMs || expMs > Date.now()) {
+          setIsLoggedIn(true);
+        } else {
+          // expired
+          localStorage.removeItem('token');
+          setIsLoggedIn(false);
+        }
+      } catch {
+        localStorage.removeItem('token');
+        setIsLoggedIn(false);
+      }
     }
     setLoading(false);
+  }, []);
+
+  // react to global auth logout
+  useEffect(() => {
+    const onLogout = () => {
+      localStorage.removeItem('token');
+      setIsLoggedIn(false);
+    };
+    window.addEventListener('auth:logout', onLogout as EventListener);
+    return () => window.removeEventListener('auth:logout', onLogout as EventListener);
   }, []);
 
   const handleLoginSuccess = (token: string) => {
