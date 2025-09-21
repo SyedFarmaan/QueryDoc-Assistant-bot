@@ -16,6 +16,7 @@ import {
   PencilIcon,
   RefreshCwIcon,
   Square,
+  UserIcon,
 } from "lucide-react";
 import type { FC } from "react";
 import { useState, useMemo, useCallback } from "react";
@@ -86,7 +87,7 @@ export const Thread: FC<ThreadProps> = ({ onMessageSent, prefetchedMessages }) =
                   m.role === "user" ? (
                     <div
                       key={m.id}
-                      className="aui-user-message-root mx-auto w-full max-w-[var(--thread-max-width)] animate-in py-4 duration-200 fade-in slide-in-from-bottom-1 first:mt-3 last:mb-5 flex justify-end"
+                      className="aui-user-message-root mx-auto w-full max-w-[var(--thread-max-width)] animate-in py-4 duration-200 fade-in slide-in-from-bottom-1 first:mt-3 last:mb-5 flex justify-end items-center"
                       data-role="user"
                     >
                       <div className="aui-user-message-content-wrapper relative min-w-0">
@@ -96,6 +97,9 @@ export const Thread: FC<ThreadProps> = ({ onMessageSent, prefetchedMessages }) =
                           ))}
                         </div>
                       </div>
+                      <div className="aui-user-avatar ml-2">
+                        <UserIcon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                      </div>
                     </div>
                   ) : (
                     <div
@@ -103,12 +107,19 @@ export const Thread: FC<ThreadProps> = ({ onMessageSent, prefetchedMessages }) =
                       className="aui-assistant-message-root relative w-full max-w-[var(--thread-max-width)] animate-in py-4 duration-200 fade-in slide-in-from-bottom-1 last:mb-24"
                       data-role="assistant"
                     >
-                      <div className="aui-assistant-message-content leading-7 break-words text-foreground">
-                        {m.content.map((p, idx) => (
-                          <ReactMarkdown key={idx} remarkPlugins={[remarkGfm]}>
-                            {p.text}
-                          </ReactMarkdown>
-                        ))}
+                      <div className="flex items-start gap-2">
+                        <img
+                          src="/images/bala-pic.jpg"
+                          alt="Balakrishnan"
+                          className="h-5 w-5 rounded-md"
+                        />
+                        <div className="aui-assistant-message-content leading-7 break-words text-foreground">
+                          {m.content.map((p, idx) => (
+                            <ReactMarkdown key={idx} remarkPlugins={[remarkGfm]}>
+                              {p.text}
+                            </ReactMarkdown>
+                          ))}
+                        </div>
                       </div>
                     </div>
                   )
@@ -342,14 +353,21 @@ const AssistantMessage: FC = () => {
         className="aui-assistant-message-root relative mx-auto w-full max-w-[var(--thread-max-width)] animate-in py-4 duration-200 fade-in slide-in-from-bottom-1 last:mb-24"
         data-role="assistant"
       >
-        <div className="aui-assistant-message-content leading-7 break-words text-foreground">
-          <MessagePrimitive.Parts
-            components={{
-              Text: MarkdownText,
-              tools: { Fallback: ToolFallback },
-            }}
+        <div className="flex items-start gap-2">
+          <img
+            src="/images/bala-pic.jpg"
+            alt="Balakrishnan"
+            className="h-5 w-5 rounded-md"
           />
-          <MessageError />
+          <div className="aui-assistant-message-content leading-7 break-words text-foreground">
+            <MessagePrimitive.Parts
+              components={{
+                Text: MarkdownText,
+                tools: { Fallback: ToolFallback },
+              }}
+            />
+            <MessageError />
+          </div>
         </div>
 
         <div className="aui-assistant-message-footer mt-2 ml-2 flex">
@@ -404,6 +422,10 @@ const UserMessage: FC = () => {
           <div className="aui-user-action-bar-wrapper absolute top-1/2 left-0 -translate-x-full -translate-y-1/2 pr-2">
             <UserActionBar />
           </div>
+        </div>
+
+        <div className="aui-user-avatar ml-2">
+          <UserIcon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
         </div>
 
         <BranchPicker className="aui-user-branch-picker -mr-1 justify-end flex" />
