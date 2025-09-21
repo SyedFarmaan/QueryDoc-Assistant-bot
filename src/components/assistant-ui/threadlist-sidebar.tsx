@@ -39,7 +39,8 @@ export function ThreadListSidebar({
                   rel="noopener noreferrer"
                 >
                   <div className="aui-sidebar-header-icon-wrapper flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                    <MessagesSquare className="aui-sidebar-header-icon size-4" />
+                    {/* <MessagesSquare className="aui-sidebar-header-icon size-4" /> */}
+                    <img src={"/images/bala-pic.jpg"} className="rounded-lg" width={32} loading="eager" height={32} alt="Balakrishnan" />
                   </div>
                   <div className="aui-sidebar-header-heading mr-6 flex flex-col gap-0.5 leading-none">
                     <span className="aui-sidebar-header-title font-semibold">
