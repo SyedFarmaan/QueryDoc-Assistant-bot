@@ -62,7 +62,7 @@ export default function AuthForm({ onLoginSuccess }: AuthFormProps) {
   };
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-background text-foreground">
+    <div className="flex h-full flex-col  bg-background text-foreground">
       <div className='flex justify-end p-2'>
         <ThemeToggle />
       </div>

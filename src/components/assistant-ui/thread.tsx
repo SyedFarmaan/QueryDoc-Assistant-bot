@@ -72,24 +72,24 @@ export const Thread: FC<ThreadProps> = ({ onMessageSent, prefetchedMessages }) =
     <LazyMotion features={domAnimation}>
       <MotionConfig reducedMotion="user">
         <ThreadPrimitive.Root
-          className="aui-root aui-thread-root @container flex h-full flex-col bg-background"
+          className="aui-root aui-thread-root @container relative flex h-full flex-col bg-background"
           style={{
             ["--thread-max-width" as string]: "44rem",
           }}
         >
-          <ThreadPrimitive.Viewport className="aui-thread-viewport relative flex flex-1 flex-col overflow-hidden px-4">
+          <ThreadPrimitive.Viewport className="aui-thread-viewport relative flex flex-1 min-h-0 flex-col overflow-y-auto mt-[140px]">
             {showWelcome && <ThreadWelcome />}
             {/* Render prefetched messages (from server) prior to live runtime messages */}
             {Array.isArray(prefetchedMessages) && prefetchedMessages.length > 0 && (
-              <div className="aui-prefetched-messages mx-auto w-full max-w-[var(--thread-max-width)]">
+              <div className="aui-prefetched-messages mx-auto w-full max-w-[930px]">
                 {prefetchedMessages.map((m) => (
                   m.role === "user" ? (
                     <div
                       key={m.id}
-                      className="aui-user-message-root mx-auto grid w-full max-w-[var(--thread-max-width)] animate-in auto-rows-auto grid-cols-[minmax(72px,1fr)_auto] gap-y-2 px-2 py-4 duration-200 fade-in slide-in-from-bottom-1 first:mt-3 last:mb-5 [&:where(>*)]:col-start-2"
+                      className="aui-user-message-root mx-auto w-full max-w-[var(--thread-max-width)] animate-in py-4 duration-200 fade-in slide-in-from-bottom-1 first:mt-3 last:mb-5 flex justify-end"
                       data-role="user"
                     >
-                      <div className="aui-user-message-content-wrapper relative col-start-2 min-w-0">
+                      <div className="aui-user-message-content-wrapper relative min-w-0">
                         <div className="aui-user-message-content rounded-3xl bg-muted px-5 py-2.5 break-words text-foreground">
                           {m.content.map((p, idx) => (
                             <div key={idx}>{p.text}</div>
@@ -100,10 +100,10 @@ export const Thread: FC<ThreadProps> = ({ onMessageSent, prefetchedMessages }) =
                   ) : (
                     <div
                       key={m.id}
-                      className="aui-assistant-message-root relative mx-auto w-full max-w-[var(--thread-max-width)] animate-in py-4 duration-200 fade-in slide-in-from-bottom-1 last:mb-24"
+                      className="aui-assistant-message-root relative w-full max-w-[var(--thread-max-width)] animate-in py-4 duration-200 fade-in slide-in-from-bottom-1 last:mb-24"
                       data-role="assistant"
                     >
-                      <div className="aui-assistant-message-content mx-2 leading-7 break-words text-foreground">
+                      <div className="aui-assistant-message-content leading-7 break-words text-foreground">
                         {m.content.map((p, idx) => (
                           <ReactMarkdown key={idx} remarkPlugins={[remarkGfm]}>
                             {p.text}
@@ -154,9 +154,9 @@ const ThreadScrollToBottom: FC = () => {
 const ThreadWelcome: FC = () => {
   return (
     <ThreadPrimitive.Empty>
-      <div className="aui-thread-welcome-root mx-auto my-auto flex w-full max-w-[var(--thread-max-width)] flex-grow flex-col">
-        <div className="aui-thread-welcome-center flex w-full flex-grow flex-col items-center justify-center">
-          <div className="aui-thread-welcome-message flex size-full flex-col justify-center px-8">
+      <div className="aui-thread-welcome-root mx-auto my-auto flex w-full max-w-[930px] flex-grow flex-col">
+        <div className="aui-thread-welcome-center flex w-full flex-grow flex-col items-start justify-center">
+          <div className="aui-thread-welcome-message flex size-full flex-col justify-center">
             <m.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -253,7 +253,7 @@ const ThreadWelcomeSuggestions: FC<ThreadWelcomeSuggestionsProps> = ({ onMessage
 
 const Composer: FC<ComposerProps> = ({ onMessageSent, onSubmitted, showWelcomeSuggestions }) => {
   return (
-    <div className="aui-composer-wrapper mx-auto flex w-full max-w-[var(--thread-max-width)] flex-col gap-4 overflow-visible rounded-t-3xl bg-background pb-4 md:pb-6">
+    <div className="aui-composer-wrapper pointer-events-none fixed bottom-[76px] left-0 right-0 z-40 mx-auto flex w-full max-w-[var(--thread-max-width)] flex-col gap-4 px-4">
       <ThreadScrollToBottom />
       {/* Hide suggestions when runtime has messages or when parent flags not to show */}
       {showWelcomeSuggestions && (
@@ -261,7 +261,7 @@ const Composer: FC<ComposerProps> = ({ onMessageSent, onSubmitted, showWelcomeSu
           <ThreadWelcomeSuggestions onMessageSent={onMessageSent} onSubmitted={onSubmitted} />
         </ThreadPrimitive.Empty>
       )}
-      <ComposerPrimitive.Root className="aui-composer-root relative flex w-full flex-col rounded-3xl border border-border bg-muted px-1 pt-2 shadow-[0_9px_9px_0px_rgba(0,0,0,0.01),0_2px_5px_0px_rgba(0,0,0,0.06)] dark:border-muted-foreground/15">
+      <ComposerPrimitive.Root className="aui-composer-root pointer-events-auto relative flex w-full flex-col rounded-3xl border border-border bg-muted px-1 pt-2 shadow-[0_9px_9px_0px_rgba(0,0,0,0.01),0_2px_5px_0px_rgba(0,0,0,0.06)] dark:border-muted-foreground/15">
         <ComposerPrimitive.Input
           placeholder="Send a message..."
           className="aui-composer-input mb-1 max-h-32 min-h-16 w-full resize-none bg-transparent px-3.5 pt-1.5 pb-3 text-base outline-none placeholder:text-muted-foreground focus:outline-primary"
@@ -342,7 +342,7 @@ const AssistantMessage: FC = () => {
         className="aui-assistant-message-root relative mx-auto w-full max-w-[var(--thread-max-width)] animate-in py-4 duration-200 fade-in slide-in-from-bottom-1 last:mb-24"
         data-role="assistant"
       >
-        <div className="aui-assistant-message-content mx-2 leading-7 break-words text-foreground">
+        <div className="aui-assistant-message-content leading-7 break-words text-foreground">
           <MessagePrimitive.Parts
             components={{
               Text: MarkdownText,
@@ -392,12 +392,12 @@ const UserMessage: FC = () => {
   return (
     <MessagePrimitive.Root asChild>
       <div
-        className="aui-user-message-root mx-auto grid w-full max-w-[var(--thread-max-width)] animate-in auto-rows-auto grid-cols-[minmax(72px,1fr)_auto] gap-y-2 px-2 py-4 duration-200 fade-in slide-in-from-bottom-1 first:mt-3 last:mb-5 [&:where(>*)]:col-start-2"
+        className="aui-user-message-root mx-auto w-full max-w-[var(--thread-max-width)] animate-in py-4 duration-200 fade-in slide-in-from-bottom-1 first:mt-3 last:mb-5 flex justify-end"
         data-role="user"
       >
         <UserMessageAttachments />
 
-        <div className="aui-user-message-content-wrapper relative col-start-2 min-w-0">
+        <div className="aui-user-message-content-wrapper relative min-w-0">
           <div className="aui-user-message-content rounded-3xl bg-muted px-5 py-2.5 break-words text-foreground">
             <MessagePrimitive.Parts />
           </div>
@@ -406,7 +406,7 @@ const UserMessage: FC = () => {
           </div>
         </div>
 
-        <BranchPicker className="aui-user-branch-picker col-span-full col-start-1 row-start-3 -mr-1 justify-end" />
+        <BranchPicker className="aui-user-branch-picker -mr-1 justify-end flex" />
       </div>
     </MessagePrimitive.Root>
   );

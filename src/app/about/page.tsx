@@ -2,7 +2,7 @@ import Footer from "../../components/Footer";
 
 export default function AboutPage() {
   return (
-    <main className="h-dvh flex flex-col overflow-hidden">
+    <main className="h-dvh flex flex-col ">
       <section className="container mx-auto max-w-3xl px-4 py-12">
         <h1 className="text-3xl font-semibold mb-4">About Us</h1>
         <p className="text-gray-700 dark:text-gray-300 mb-6">

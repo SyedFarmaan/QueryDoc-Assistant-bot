@@ -33,6 +33,14 @@ export default function SettingsPage() {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Failed to load profile');
         setProfile(data);
+        try {
+          const fullName = [data.firstName, data.lastName].filter(Boolean).join(' ').trim();
+          if (fullName) {
+            localStorage.setItem('displayName', fullName);
+          } else {
+            localStorage.removeItem('displayName');
+          }
+        } catch {}
       } catch (e: unknown) {
         const message = e instanceof Error ? e.message : 'Error'; // Error on `e.message`
         setError(message);
@@ -74,6 +82,14 @@ export default function SettingsPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to save');
       setProfile(data);
+      try {
+        const fullName = [data.firstName, data.lastName].filter(Boolean).join(' ').trim();
+        if (fullName) {
+          localStorage.setItem('displayName', fullName);
+        } else {
+          localStorage.removeItem('displayName');
+        }
+      } catch {}
       setSuccess('Saved successfully');
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : 'Error'; // Error on `e.message`
