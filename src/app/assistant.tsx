@@ -1,5 +1,5 @@
 "use client";
-import LogoutButton from "../components/LogoutButton";
+import HeaderProfileMenu from "../components/HeaderProfileMenu";
 import { AssistantRuntimeProvider } from "@assistant-ui/react";
 import {
   useChatRuntime,
@@ -271,29 +271,31 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
             isCreatingThread={isCreatingThread}
           />
           <SidebarInset>
-            <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b px-4">
-              <div>
-                <SidebarTrigger />                                
-              </div>
-              <div>
-                <LogoutButton setIsLoggedIn={setIsLoggedIn} runtime={runtime} />
-              </div>
-            </header>
-            <div className="flex-1 overflow-hidden">
-              {isLoadingMessages ? (
-                <div className="flex h-full items-center justify-center">
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <span className="inline-block size-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground" />
-                    Loading messages...
-                  </div>
+            <div className="flex h-full min-h-0 flex-1 flex-col">
+              <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between gap-2 border-b bg-background px-4">
+                <div>
+                  {/* <SidebarTrigger />                                 */}
                 </div>
-              ) : (
-                <Thread
-                  key={selectedThreadId ?? 'new'}
-                  onMessageSent={handleMessageSent}
-                  prefetchedMessages={messages}
-                />
-              )}
+                <div>
+                  <HeaderProfileMenu setIsLoggedIn={setIsLoggedIn} runtime={runtime} />
+                </div>
+              </header>
+              <div className="flex-1 min-h-0">
+                {isLoadingMessages ? (
+                  <div className="flex h-full items-center justify-center">
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <span className="inline-block size-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground" />
+                      Loading messages...
+                    </div>
+                  </div>
+                ) : (
+                  <Thread
+                    key={selectedThreadId ?? 'new'}
+                    onMessageSent={handleMessageSent}
+                    prefetchedMessages={messages}
+                  />
+                )}
+              </div>
             </div>
           </SidebarInset>
         </div>
