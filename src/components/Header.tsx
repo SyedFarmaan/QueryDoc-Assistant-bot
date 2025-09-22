@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import HeaderProfileMenu from "./HeaderProfileMenu";
 import jwt from "jsonwebtoken";
 import { Info, LogIn } from "lucide-react";
-
+import ThemeToggle from './ThemeToggle';
 export default function Header() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const pathname = usePathname();
@@ -61,7 +61,9 @@ export default function Header() {
   };
 
   return (
-    <header className="hidden sticky top-0 z-50 border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <>
+    {!isLoggedIn && (
+    <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
         <div className="flex items-center gap-2">
           <Link href="/" className={`font-semibold tracking-tight logo-part`}>
@@ -78,6 +80,7 @@ export default function Header() {
               <Link href="/" aria-label="Login" className="p-2 rounded hover:bg-accent">
                 <LogIn className="h-5 w-5" />
               </Link>
+              <ThemeToggle />
             </>
           )}
           {isLoggedIn && (
@@ -86,5 +89,7 @@ export default function Header() {
         </nav>
       </div>
     </header>
+        )}
+    </>
   );
 }

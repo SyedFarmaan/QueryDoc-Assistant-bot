@@ -55,8 +55,10 @@ export default function Home() {
   }
 
   return (
+    <>
+    <Header />
     <main className="flex h-dvh flex-col pb-[64px]">
-      <Header />
+      
       <div className="flex-1">
         {isLoggedIn ? (
           <Assistant setIsLoggedIn={setIsLoggedIn} />
@@ -64,7 +66,9 @@ export default function Home() {
           <AuthForm onLoginSuccess={handleLoginSuccess} />
         )}
       </div>
-      <Footer />
+      
     </main>
+    <Footer />
+    </>
   );
 }

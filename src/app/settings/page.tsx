@@ -101,9 +101,11 @@ export default function SettingsPage() {
     }
   };
 
-  return (
+  return ( 
+    <>
+    <Header />
     <main className="min-h-dvh flex flex-col pb-[64px]">
-      <Header />
+      
       <div className="w-full px-4 py-4 md:max-w-2xl md:mx-auto">
         <div className="mb-6 flex items-center justify-between">
           <h1 className="text-2xl font-semibold">Settings</h1>
@@ -184,9 +186,10 @@ export default function SettingsPage() {
           </div>
         </form>
       ) : null}
-      </div>
-      <Footer />
+      </div>      
     </main>
+    <Footer />
+    </>
   );
 }
 
