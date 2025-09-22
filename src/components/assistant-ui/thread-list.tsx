@@ -29,7 +29,7 @@ export const ThreadList: FC<ThreadListProps> = ({
 }) => {
   return (
     <div className="aui-thread-list-root flex flex-col items-stretch gap-1.5 border-border outline-ring/50">
-      <ThreadListNew onNewThread={onNewThread} />
+      <ThreadListNew onNewThread={onNewThread} selectedThreadId={selectedThreadId} />
       {isCreatingThread && <ThreadListCreatingSkeleton />}
       <ThreadListItems 
         threads={threads} 
@@ -40,12 +40,17 @@ export const ThreadList: FC<ThreadListProps> = ({
   );
 };
 
-const ThreadListNew: FC<{ onNewThread?: () => void }> = ({ onNewThread }) => {
+const ThreadListNew: FC<{ onNewThread?: () => void; selectedThreadId?: string | null }> = ({ onNewThread, selectedThreadId }) => {
+  const hasSelection = Boolean(selectedThreadId);
   return (
     <Button
       onClick={onNewThread}
-      className="aui-thread-list-new flex items-center justify-start gap-1 rounded-lg px-2.5 py-2 text-start hover:bg-muted data-active:bg-muted"
-      variant="ghost"
+      variant={hasSelection ? "outline" : "default"}
+      className={
+        hasSelection
+          ? "aui-thread-list-new flex items-center justify-start gap-1 rounded-lg px-2.5 py-2 text-start border-primary text-primary hover:bg-accent"
+          : "aui-thread-list-new flex items-center justify-start gap-1 rounded-lg px-2.5 py-2 text-start bg-primary text-primary-foreground hover:bg-primary/90"
+      }
     >
       <PlusIcon />
       New Thread
