@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { auth, googleProvider } from "../lib/firebase"
 import { signInWithPopup } from "firebase/auth";
-import ThemeToggle from './ThemeToggle';
+
 interface AuthFormProps {
   onLoginSuccess: (token: string) => void;
 }
@@ -62,10 +62,7 @@ export default function AuthForm({ onLoginSuccess }: AuthFormProps) {
   };
 
   return (
-    <div className="flex h-full flex-col  bg-background text-foreground">
-      <div className='flex justify-end p-2'>
-        <ThemeToggle />
-      </div>
+    <div className="flex h-full flex-col  bg-background text-foreground">      
       <div className="flex flex-1 items-center justify-center px-4">
         <div className="w-full max-w-md rounded-lg border border-border bg-card text-card-foreground p-6 shadow-md">
         <h2 className="text-2xl font-bold mb-6 text-center">
@@ -81,31 +78,31 @@ export default function AuthForm({ onLoginSuccess }: AuthFormProps) {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="Email"
-          className="w-full mb-4 rounded border border-border bg-background p-3 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="w-full mb-4 rounded border border-border bg-background p-3 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
         />
         <input
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Password"
-          className="w-full mb-6 rounded border border-border bg-background p-3 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="w-full mb-6 rounded border border-border bg-background p-3 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
         />
         {isAuthLoading ? (
           <div className="flex justify-center">
-            <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+            <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
           </div>
         ) : (
           <>
             <button
               onClick={() => handleAuth(isSignup ? 'signup' : 'login')}
-              className="w-full p-3 bg-blue-500 text-white rounded hover:bg-blue-600 transition"
+              className="w-full p-3 bg-primary text-primary-foreground rounded hover:bg-primary/90 transition"
               disabled={!email || !password}
             >
               {isSignup ? 'Sign Up' : 'Log In'}
             </button>
             <button
               onClick={() => setIsSignup(!isSignup)}
-              className="w-full p-3 mt-2 text-blue-500 hover:underline"
+              className="w-full p-3 mt-2 text-primary hover:underline"
             >
               Switch to {isSignup ? 'Log In' : 'Sign Up'}
             </button>

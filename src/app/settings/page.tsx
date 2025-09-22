@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import Header from '../../components/Header';
+import Footer from '../../components/Footer';
 
 type UserProfile = {
   id: number;
@@ -99,12 +101,16 @@ export default function SettingsPage() {
     }
   };
 
-  return (
-    <div className="max-w-2xl mx-auto p-6">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Settings</h1>
-        <Link href="/" className="text-sm text-blue-600 hover:underline">Back to Chat</Link>
-      </div>
+  return ( 
+    <>
+    <Header />
+    <main className="min-h-dvh flex flex-col pb-[64px]">
+      
+      <div className="w-full px-4 py-4 md:max-w-2xl md:mx-auto">
+        <div className="mb-6 flex items-center justify-between">
+          <h1 className="text-2xl font-semibold">Settings</h1>
+          <Link href="/" className="text-sm text-blue-600 hover:underline">Back to Chat</Link>
+        </div>
 
       {loading ? (
         <div>Loading...</div>
@@ -180,7 +186,10 @@ export default function SettingsPage() {
           </div>
         </form>
       ) : null}
-    </div>
+      </div>      
+    </main>
+    <Footer />
+    </>
   );
 }
 

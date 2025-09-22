@@ -78,7 +78,7 @@ export const Thread: FC<ThreadProps> = ({ onMessageSent, prefetchedMessages }) =
             ["--thread-max-width" as string]: "44rem",
           }}
         >
-          <ThreadPrimitive.Viewport className="aui-thread-viewport relative flex flex-1 min-h-0 flex-col overflow-y-auto mt-[140px]">
+          <ThreadPrimitive.Viewport className="aui-thread-viewport relative flex flex-1 min-h-0 flex-col overflow-y-auto mt-[140px] px-3 sm:px-4">
             {showWelcome && <ThreadWelcome />}
             {/* Render prefetched messages (from server) prior to live runtime messages */}
             {Array.isArray(prefetchedMessages) && prefetchedMessages.length > 0 && (

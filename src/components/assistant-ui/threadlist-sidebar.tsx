@@ -64,7 +64,7 @@ export function ThreadListSidebar({
         />
       </SidebarContent>
       <SidebarRail />
-      <SidebarFooter className="aui-sidebar-footer border-t">
+      {/* <SidebarFooter className="aui-sidebar-footer border-t">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
@@ -82,7 +82,7 @@ export function ThreadListSidebar({
             </SidebarMenuButton>
           </SidebarMenuItem>          
         </SidebarMenu>
-      </SidebarFooter>
+      </SidebarFooter> */}
     </Sidebar>
   );
 }

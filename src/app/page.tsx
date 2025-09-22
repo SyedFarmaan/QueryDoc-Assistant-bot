@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import { Assistant } from './assistant';
 import AuthForm from '../components/authform';
 import Footer from '../components/Footer';
+import Header from '../components/Header';
 export default function Home() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -42,6 +43,7 @@ export default function Home() {
   const handleLoginSuccess = (token: string) => {
     localStorage.setItem('token', token);
     setIsLoggedIn(true);
+    try { window.dispatchEvent(new Event('auth:login')); } catch {}
   };
 
   if (loading) {
@@ -53,7 +55,10 @@ export default function Home() {
   }
 
   return (
+    <>
+    <Header />
     <main className="flex h-dvh flex-col pb-[64px]">
+      
       <div className="flex-1">
         {isLoggedIn ? (
           <Assistant setIsLoggedIn={setIsLoggedIn} />
@@ -61,7 +66,9 @@ export default function Home() {
           <AuthForm onLoginSuccess={handleLoginSuccess} />
         )}
       </div>
-      <Footer />
+      
     </main>
+    <Footer />
+    </>
   );
 }

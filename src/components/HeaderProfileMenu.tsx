@@ -9,8 +9,8 @@ import { Button } from "./ui/button";
 import { useTheme } from "next-themes";
 
 interface HeaderProfileMenuProps {
-  setIsLoggedIn: Dispatch<SetStateAction<boolean>>;
-  runtime: AssistantRuntime;
+  setIsLoggedIn?: Dispatch<SetStateAction<boolean>>;
+  runtime?: AssistantRuntime;
 }
 
 export default function HeaderProfileMenu({ setIsLoggedIn, runtime }: HeaderProfileMenuProps) {
@@ -47,8 +47,8 @@ export default function HeaderProfileMenu({ setIsLoggedIn, runtime }: HeaderProf
 
   const handleLogout = () => {
     localStorage.removeItem('token');
-    setIsLoggedIn(false);
-    try { runtime.switchToNewThread(); } catch {}
+    setIsLoggedIn?.(false);
+    try { runtime?.switchToNewThread?.(); } catch {}
     // also broadcast logout so other tabs/components react
     try { window.dispatchEvent(new Event('auth:logout')); } catch {}
     setOpen(false);
@@ -61,19 +61,19 @@ export default function HeaderProfileMenu({ setIsLoggedIn, runtime }: HeaderProf
   return (
     <div className="relative">
       <Button
-        variant="ghost"
+        variant="default"
         size="icon"
-        className="rounded-full"
+        className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
         onClick={() => setOpen((v) => !v)}
         aria-label="User menu"
       >
         <Avatar className="h-8 w-8">
-          <AvatarFallback>{initials}</AvatarFallback>
+          <AvatarFallback className="bg-transparent text-primary-foreground">{initials}</AvatarFallback>
         </Avatar>
       </Button>
 
       {open && (
-        <div ref={panelRef} className="absolute right-0 mt-2 w-60 rounded-md border bg-background p-2 shadow-md z-50">
+        <div ref={panelRef} className="absolute right-0 mt-2 w-60 rounded-md border border-primary bg-background text-primary p-2 shadow-md z-50">
           {displayName && (
             <div className="px-2 py-1.5 text-sm font-medium">Hello, {displayName}</div>
           )}
