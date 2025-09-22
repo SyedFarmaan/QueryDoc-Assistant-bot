@@ -9,8 +9,8 @@ import { Button } from "./ui/button";
 import { useTheme } from "next-themes";
 
 interface HeaderProfileMenuProps {
-  setIsLoggedIn: Dispatch<SetStateAction<boolean>>;
-  runtime: AssistantRuntime;
+  setIsLoggedIn?: Dispatch<SetStateAction<boolean>>;
+  runtime?: AssistantRuntime;
 }
 
 export default function HeaderProfileMenu({ setIsLoggedIn, runtime }: HeaderProfileMenuProps) {
@@ -47,8 +47,8 @@ export default function HeaderProfileMenu({ setIsLoggedIn, runtime }: HeaderProf
 
   const handleLogout = () => {
     localStorage.removeItem('token');
-    setIsLoggedIn(false);
-    try { runtime.switchToNewThread(); } catch {}
+    setIsLoggedIn?.(false);
+    try { runtime?.switchToNewThread?.(); } catch {}
     // also broadcast logout so other tabs/components react
     try { window.dispatchEvent(new Event('auth:logout')); } catch {}
     setOpen(false);

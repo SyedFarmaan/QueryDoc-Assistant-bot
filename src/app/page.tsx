@@ -42,6 +42,7 @@ export default function Home() {
   const handleLoginSuccess = (token: string) => {
     localStorage.setItem('token', token);
     setIsLoggedIn(true);
+    try { window.dispatchEvent(new Event('auth:login')); } catch {}
   };
 
   if (loading) {

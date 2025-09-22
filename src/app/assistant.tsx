@@ -1,5 +1,4 @@
 "use client";
-import HeaderProfileMenu from "../components/HeaderProfileMenu";
 import { AssistantRuntimeProvider } from "@assistant-ui/react";
 import {
   useChatRuntime,
@@ -9,20 +8,11 @@ import { Thread } from "../components/assistant-ui/thread";
 import {
   SidebarInset,
   SidebarProvider,
-  SidebarTrigger,
 } from "../components/ui/sidebar";
 import { ThreadListSidebar } from "../components/assistant-ui/threadlist-sidebar";
-import { Separator } from "../components/ui/separator";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "../components/ui/breadcrumb";
 import { Dispatch, SetStateAction, useState, useEffect, useMemo } from "react";
 import jwt from "jsonwebtoken";
+import HeaderProfileMenu from "../components/HeaderProfileMenu";
 
 interface AssistantProps {
   setIsLoggedIn: Dispatch<SetStateAction<boolean>>;
@@ -246,7 +236,6 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
         newestId = list[0].id;
         break;
       }
-      // eslint-disable-next-line no-await-in-loop
       await new Promise((r) => setTimeout(r, 250));
       attempts += 1;
     }
