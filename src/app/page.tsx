@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import { Assistant } from './assistant';
 import AuthForm from '../components/authform';
 import Footer from '../components/Footer';
+import Header from '../components/Header';
 export default function Home() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -55,6 +56,7 @@ export default function Home() {
 
   return (
     <main className="flex h-dvh flex-col pb-[64px]">
+      <Header />
       <div className="flex-1">
         {isLoggedIn ? (
           <Assistant setIsLoggedIn={setIsLoggedIn} />

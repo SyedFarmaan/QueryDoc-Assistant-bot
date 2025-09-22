@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { SidebarTrigger } from "./ui/sidebar";
 import HeaderProfileMenu from "./HeaderProfileMenu";
 import jwt from "jsonwebtoken";
+import { Info, LogIn } from "lucide-react";
 
 export default function Header() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -61,24 +61,23 @@ export default function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="hidden sticky top-0 z-50 border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
         <div className="flex items-center gap-2">
-          {isLoggedIn && pathname === "/" && (
-            <div className="md:hidden">
-              <SidebarTrigger />
-            </div>
-          )}
-          <Link href="/" className={`font-semibold tracking-tight logo-part ${isLoggedIn && pathname === "/" ? "hidden md:inline" : "inline"}`}>
+          <Link href="/" className={`font-semibold tracking-tight logo-part`}>
             <img src={"/images/bala-pic.jpg"} alt="Balakrishnan" width={28} height={28} className="rounded-full inline" /> <span className="inline">Talk to Balakrishnan</span>
           </Link>
         </div>
 
-        <nav className="flex items-center gap-2 text-sm">
+        <nav className="flex items-center gap-2">
           {!isLoggedIn && (
             <>
-              <Link href="/about" className="hover:underline">About</Link>
-              <Link href="/" className="hover:underline">Login</Link>
+              <Link href="/about" aria-label="About" className="p-2 rounded hover:bg-accent">
+                <Info className="h-5 w-5" />
+              </Link>
+              <Link href="/" aria-label="Login" className="p-2 rounded hover:bg-accent">
+                <LogIn className="h-5 w-5" />
+              </Link>
             </>
           )}
           {isLoggedIn && (

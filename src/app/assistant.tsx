@@ -8,6 +8,7 @@ import { Thread } from "../components/assistant-ui/thread";
 import {
   SidebarInset,
   SidebarProvider,
+  SidebarTrigger,
 } from "../components/ui/sidebar";
 import { ThreadListSidebar } from "../components/assistant-ui/threadlist-sidebar";
 import { Dispatch, SetStateAction, useState, useEffect, useMemo } from "react";
@@ -261,14 +262,18 @@ export const Assistant = ({ setIsLoggedIn }: AssistantProps) => {
           />
           <SidebarInset>
             <div className="flex h-full min-h-0 flex-1 flex-col">
-              <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between gap-2 border-b bg-background px-4">
-                <div>
-                  {/* <SidebarTrigger />                                 */}
-                </div>
-                <div>
-                  <HeaderProfileMenu setIsLoggedIn={setIsLoggedIn} runtime={runtime} />
-                </div>
-              </header>
+            <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between border-b bg-background px-4">
+              {/* Left side */}
+              <div className="md:hidden">
+                <SidebarTrigger />
+              </div>
+
+              {/* Right side */}
+              <div className="ml-auto flex items-center profile-menu">
+                <HeaderProfileMenu setIsLoggedIn={setIsLoggedIn} runtime={runtime} />
+              </div>
+            </header>
+
               <div className="flex-1 min-h-0">
                 {isLoadingMessages ? (
                   <div className="flex h-full items-center justify-center">
